@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>BatterySenti · 设置</title>
+<!-- 第三版换成终末地风格 UI 时，主要改这个文件的样式部分 -->
+<style>
+  /* 样式来自 terrain-ui（github.com/sayuriovo/terrain-ui，MIT，同一个作者）的配色和组件规则：
+     纸面 / 墨色；黄色只给"当前"（开着的开关、正在运行）和主要按钮；次要按钮是胶囊；// 路径标题；
+     两个角落淡淡的等高线；不用红色（提醒是小黄方块 + 墨色文字）。字体 Saira（SIL OFL）由 settings_app 注入。 */
+  /*SAIRA_FONT*/
+  :root {
+    /* 浅色：用户要白底（v0.44）。页面纯白，面板是很浅的灰，控件再深一档 */
+    --tu-paper: #FFFFFF; --tu-panel: #F5F5F4; --tu-ink: #191919; --tu-ink-2: #5E5E5E;
+    --tu-line: rgba(25, 25, 25, .16); --tu-gray: #E6E5E3; --tu-accent: #FEEC00; --tu-on-accent: #191919;
+    --tu-wide: "Saira", "Bahnschrift", "Segoe UI", sans-serif;
+    --tu-cn: "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --tu-mech: cubic-bezier(.2, 0, 0, 1); --tu-hover: 90ms; --tu-select: 120ms; --tu-cut: 10px;
+    /* 旧的变量名，脚本里还在用 */
+    --bg: var(--tu-paper); --card: var(--tu-panel); --text: var(--tu-ink); --muted: var(--tu-ink-2);
+    --line: var(--tu-line); --chip: var(--tu-gray); --accent: var(--tu-ink);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --tu-paper: #1B1B1B; --tu-panel: #2D2D2D; --tu-ink: #EEEEEE; --tu-ink-2: #A6A6A3;
+            --tu-line: rgba(238, 238, 238, .2); --tu-gray: #353535; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--tu-paper); color: var(--tu-ink);
+         font: 14px/1.55 var(--tu-wide), var(--tu-cn); font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--tu-ink); outline-offset: 3px; }
+  #contours { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 22px 28px 56px; }
+
+  /* 顶部：// 路径 + 标题，右边状态和按钮 */
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 8px; flex-wrap: wrap; }
+  .crumb { color: var(--tu-ink-2); font-size: 11px; font-weight: 600; font-stretch: 125%; letter-spacing: .06em;
+           text-transform: uppercase; margin-bottom: 6px; }
+  h1 { font-size: 34px; line-height: 1.1; margin: 0; font-weight: 800; font-stretch: 112%; letter-spacing: .01em; }
+  #version { font-size: 12px; font-weight: 600; font-stretch: 125%; letter-spacing: .06em; color: var(--tu-ink-2); margin-left: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 600;
+          font-stretch: 125%; letter-spacing: .06em; text-transform: uppercase; }
+  .dot { width: 10px; height: 10px; background: var(--tu-gray); outline: 1px solid var(--tu-line); }
+  .dot.on { background: var(--tu-accent); outline-color: var(--tu-ink); }
+  #trayText { margin-right: 6px; }
+
+  /* 分节标题：// 我的设备 */
+  h2 { margin: 34px 0 6px; font-size: 13px; font-weight: 700; font-stretch: 125%; letter-spacing: .06em;
+       text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+  h2::before { content: "//"; margin-right: -4px; color: var(--tu-ink-2); }
+  .hint { color: var(--tu-ink-2); font-size: 13px; margin: 0 0 12px; max-width: 62em; }
+
+  /* 按钮：次要 = 胶囊；主要 = 墨色块、右下切角、悬停时黄色从左擦进来 */
+  button { font: inherit; font-size: 12px; font-weight: 600; font-stretch: 112%; letter-spacing: .04em;
+           min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+           background: var(--tu-gray); color: var(--tu-ink);
+           transition: background-color var(--tu-hover) var(--tu-mech), box-shadow var(--tu-hover) var(--tu-mech); }
+  button:hover { background: var(--tu-panel); box-shadow: inset 0 0 0 1px var(--tu-line); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { position: relative; isolation: isolate; overflow: hidden; border-radius: 0;
+                   min-height: 36px; padding: 0 22px; background: var(--tu-ink); color: var(--tu-paper);
+                   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tu-cut)), calc(100% - var(--tu-cut)) 100%, 0 100%);
+                   transition: color 200ms var(--tu-mech); }
+  button.primary::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--tu-accent);
+                           transform: translateX(-101%); transition: transform 280ms var(--tu-mech); }
+  button.primary:hover, button.primary:focus-visible { color: var(--tu-on-accent); box-shadow: none; }
+  button.primary:hover::before, button.primary:focus-visible::before { transform: none; }
+  .mini { min-height: 24px; padding: 0 12px; font-size: 11px; margin-left: 8px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+  /* 面板：平的块，没有圆角、阴影、边框；行之间一条细线 */
+  .card { background: var(--tu-panel); }
+  .row { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+  .row + .row { border-top: 1px solid var(--tu-line); }
+  #others .row { align-items: flex-start; }
+  .icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: var(--tu-gray);
+          font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 18px; color: var(--tu-ink); }
+  .grow { flex: 1; min-width: 0; }
+  .name { font-weight: 600; font-size: 14px; }
+  .label { font-weight: 700; }
+  .sub { color: var(--tu-ink-2); font-size: 12.5px; }
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 600; font-stretch: 112%; letter-spacing: .04em;
+         padding: 1px 7px; margin-left: 8px; background: var(--tu-gray); color: var(--tu-ink-2); vertical-align: 1px; }
+  .tag.wireless, .tag.chip { color: var(--tu-ink); }
+
+  /* 电量：大数字 + 10 格电量条；低电量是数字前一个小黄方块，不用红色 */
+  .battery { width: 132px; flex: none; }
+  .pct { font-size: 26px; line-height: 1; font-weight: 700; font-stretch: 112%; text-align: right;
+         display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .pct.low::before { content: ""; width: 9px; height: 9px; background: var(--tu-accent); outline: 1px solid var(--tu-ink); }
+  .bar { position: relative; height: 5px; margin-top: 8px;
+         background: repeating-linear-gradient(to right, var(--tu-line) 0 calc(10% - 3px), transparent calc(10% - 3px) 10%); }
+  .bar > i { position: absolute; inset: 0 auto 0 0; display: block;
+             background: repeating-linear-gradient(to right, var(--tu-ink) 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
+             background-size: var(--full, 100%) 100%; transition: width 200ms var(--tu-mech); }
+  .bar > i.charging { background-image: repeating-linear-gradient(to right, var(--tu-accent) 0 calc(10% - 3px), transparent calc(10% - 3px) 10%); }
+  .dim { opacity: .5; }
+
+  /* 开关："开"是当前状态，轨道填黄色 */
+  .switch { position: relative; flex: none; width: 46px; height: 24px; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--tu-gray);
+                 box-shadow: inset 0 0 0 1px var(--tu-line); cursor: pointer;
+                 transition: background-color var(--tu-select) var(--tu-mech); }
+  .switch span::before { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%;
+                         background: var(--tu-ink); transition: transform var(--tu-select) var(--tu-mech); }
+  .switch input:checked + span { background: var(--tu-accent); box-shadow: inset 0 0 0 1px rgba(25, 25, 25, .25); }
+  .switch input:checked + span::before { transform: translateX(22px); background: #191919; }
+  .switch input:focus-visible + span { outline: 2px solid var(--tu-ink); outline-offset: 3px; }
+  .switch input:disabled + span { opacity: .4; cursor: default; }
+
+  /* 输入框：灰底、底线；聚焦时底线加粗、左边一条黄 */
+  select, input[type=number], input[type=text], .rename, #libRepo {
+    font: 500 13px/1.4 var(--tu-wide), var(--tu-cn); color: var(--tu-ink); background: var(--tu-gray);
+    border: 0; border-bottom: 1px solid var(--tu-ink); border-radius: 0; min-height: 32px; padding: 0 10px;
+    transition: background-color var(--tu-hover) var(--tu-mech), box-shadow var(--tu-hover) var(--tu-mech); }
+  select:hover, input:hover { background: var(--tu-panel); }
+  select:focus, input:focus { outline: none; background: var(--tu-panel);
+                              box-shadow: inset 0 -2px 0 var(--tu-ink), inset 4px 0 0 var(--tu-accent); }
+  input[type=number] { width: 76px; }
+  #libRepo { width: 280px; }
+
+  /* 读不到电量：两个办法、估算表单、抓包向导 */
+  .manual-form { margin-top: 12px; padding-top: 12px; display: grid; gap: 12px; border-top: 1px dashed var(--tu-line); }
+  .manual-form .fields { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .manual-form label { font-size: 12px; color: var(--tu-ink-2); display: flex; align-items: center; gap: 8px; }
+  .manual-form input[type=text] { width: 200px; }
+  .manual-form .tip { font-size: 12.5px; color: var(--tu-ink-2); line-height: 1.7; }
+  .err:not(:empty), .learn .warn { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; color: var(--tu-ink); }
+  .err:not(:empty)::before, .learn .warn::before { content: ""; flex: none; width: 9px; height: 9px;
+                                                  background: var(--tu-accent); outline: 1px solid var(--tu-ink); }
+  .choices { margin-top: 12px; padding-top: 14px; border-top: 1px dashed var(--tu-line);
+             display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .choice { padding: 14px; display: grid; gap: 10px; align-content: start; background: var(--tu-paper); box-shadow: inset 0 0 0 1px var(--tu-line); }
+  .choice.rec { box-shadow: inset 0 3px 0 var(--tu-ink); }
+  .choice .title { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .choice .desc { font-size: 12.5px; color: var(--tu-ink-2); line-height: 1.7; }
+  .choice button { justify-self: start; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill-good, .pill-warn, .pill-rec { font-size: 10.5px; font-weight: 600; font-stretch: 112%; letter-spacing: .04em;
+                                      padding: 2px 8px; background: var(--tu-gray); color: var(--tu-ink); }
+  .pill-warn { display: inline-flex; align-items: center; gap: 6px; }
+  .pill-warn::before { content: ""; width: 7px; height: 7px; background: var(--tu-accent); outline: 1px solid var(--tu-ink); }
+  .pill-rec { background: var(--tu-ink); color: var(--tu-paper); }
+  .choices-note { grid-column: 1 / -1; font-size: 12px; color: var(--tu-ink-2); }
+  .learn ol { margin: 0; padding-left: 22px; font-size: 12.5px; color: var(--tu-ink-2); line-height: 1.9; }
+  .learn ol li::marker { font-weight: 700; color: var(--tu-ink); }
+  .learn .file-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
+  .learn .file-name { color: var(--tu-ink-2); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .learn .result { font-size: 13px; line-height: 1.7; }
+  .learn .qa { font-size: 12.5px; color: var(--tu-ink-2); line-height: 1.7; }
+  .learn .qa summary { cursor: pointer; color: var(--tu-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .learn .qa div { margin-top: 4px; }
+
+  /* 详情：墨色下划线链接 */
+  .more-btn { min-height: 0; padding: 0 2px; margin-left: 4px; border-radius: 0; background: none; color: var(--tu-ink);
+              font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+  .more-btn:hover { background: none; box-shadow: none; text-decoration-thickness: 2px; }
+  .more { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--tu-line); font-size: 12.5px;
+          color: var(--tu-ink-2); line-height: 1.7; display: grid; gap: 4px; }
+  #engineBrief.missing::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+                                 background: var(--tu-accent); outline: 1px solid var(--tu-ink); }
+  [hidden] { display: none !important; }
+  .empty { margin: 0; padding: 24px; border: 1px dashed var(--tu-line); color: var(--tu-ink-2); background: var(--tu-paper); }
+  .edit { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; min-height: 0; padding: 0 4px; margin-left: 4px;
+          background: none; color: var(--tu-ink-2); font-size: 12px; visibility: hidden; }
+  .edit:hover { background: none; box-shadow: none; color: var(--tu-ink); }
+  .row:hover .edit { visibility: visible; }
+  .rename { font-weight: 600; width: 220px; }
+
+  /* 提示：深色条、左边一条黄，从左滑进来 */
+  #toast { position: fixed; left: 16px; bottom: 16px; z-index: 30; max-width: min(480px, calc(100vw - 32px));
+           padding: 11px 16px; background: var(--tu-ink); color: var(--tu-paper); box-shadow: inset 4px 0 0 var(--tu-accent);
+           font-size: 13px; opacity: 0; transform: translateX(-24px); pointer-events: none;
+           transition: opacity 200ms var(--tu-mech), transform 200ms var(--tu-mech); }
+  #toast.show { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="contours" aria-hidden="true"></canvas>
+  <header>
+    <div><div class="crumb">// BatterySenti / <span data-en="Settings">设置</span></div>
+    <h1>BatterySenti<span id="version"></span></h1></div>
+    <div class="pill"><span id="trayDot" class="dot"></span><span id="trayText">读取中…</span>
+      <button id="startTray" style="display:none" data-en="Start">启动</button>
+      <button id="refreshNow" style="display:none" title="让托盘程序马上读一次电量" data-en-title="Read all devices now" data-en="Refresh now">立即刷新</button>
+      <button id="quitTray" style="display:none" title="退出后台程序，任务栏电量也会消失" data-en-title="Quit the background app; the taskbar readout goes away too" data-en="Quit">退出</button>
+      <button id="langBtn" title="切换语言 / Switch language">English</button></div>
+  </header>
+
+  <h2 data-en="My devices">我的设备</h2>
+  <p class="hint" data-en="Only devices that are plugged in (or connected, for Bluetooth) show up on the taskbar and in the tray menu. Turn a switch off to hide a device, and hover over a name and click the pencil to rename it (clear the name to restore it). Supported devices appear here on their own; a device you just plugged in shows up at the next reading (a few minutes at most), or click Refresh now at the top right.">只有插在电脑上（蓝牙设备是已连接）的设备会显示在任务栏和托盘菜单里。关掉开关可以隐藏某个设备，
+    鼠标移到名字上点笔形图标可以改名（清空名字恢复原名）。适配过的设备会自动出现在这里，
+    刚插上的要等程序下一次读取（最多几分钟），想马上看到可以点右上角的“立即刷新”。</p>
+  <div id="mine" class="card"><div class="empty" data-en="Loading…">读取中…</div></div>
+
+  <h2><span data-en="Other connected devices">检测到的其他设备</span> <button id="rescan" style="margin-left:8px" data-en="Scan again">重新扫描</button></h2>
+  <p class="hint" data-en="These devices are connected, but their battery can&#x27;t be read yet. They may not be supported yet, or they may be asleep. If one is asleep, move it and click Refresh now. If it isn&#x27;t supported, click “No battery reading?” next to it to estimate from battery life or learn the reading from the official driver.">这些设备已经连接，但还读不到电量，可能是还没适配，也可能在休眠。
+    休眠的设备动一下，再点右上角的“立即刷新”；还没适配的设备点后面的“读不到电量？”，可以按续航估算，或者从官方驱动学会读电量。</p>
+  <div id="others" class="card"><div class="empty" data-en="Loading…">读取中…</div></div>
+  <p class="hint" id="othersHidden" style="margin-top:8px"></p>
+
+  <h2><span data-en="Shared device support">共享设备适配</span> <button id="libUpdate" style="margin-left:8px" data-en="Check for updates">检查更新</button></h2>
+  <p class="hint" data-en="Device definitions that other people worked out from USB captures, kept in a public GitHub repository. Downloaded definitions are &lt;b&gt;off by default&lt;/b&gt;: each device needs your OK before it&#x27;s used, and again whenever its definition changes. Every definition comes with capture evidence that the app checks byte by byte.">在这里可以找到别人抓包整理好的设备定义，放在公开的 GitHub 仓库里。下载后<b>默认不启用</b>，
+    每个设备要你确认后才会使用；定义内容一变，需要重新确认。每条定义都附带抓包证据，程序会逐字节核对。</p>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="name" data-en="Repository">仓库</div>
+      <div class="sub" id="libRef" data-en="Not downloaded yet">还没有下载过</div></div>
+      <input id="libRepo"></div>
+    <div id="libList"></div>
+  </div>
+
+  <h2 data-en="Settings">设置</h2>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="name" data-en="Battery on the taskbar">任务栏显示电量</div>
+      <div class="sub" data-en="Shows each device&#x27;s battery to the left of the tray icons">在托盘区左边直接显示每个设备的电量</div></div>
+      <label class="switch"><input type="checkbox" id="taskbar"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Desktop battery cards">桌面电量卡片</div>
+      <div class="sub" data-en="One card per device in the bottom-right corner (display only, not clickable). Shown on the desktop only, never on top of other windows">在屏幕右下角给每个设备显示一张卡片（只能看、不能点），只在桌面上显示，不挡别的窗口</div></div>
+      <label class="switch"><input type="checkbox" id="desktopCards"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Charging animation">充电动画</div>
+      <div class="sub" data-en="Desktop cards play an animation by default while a device charges. If it makes things lag, you can turn this option off">设备充电时，桌面卡片会默认播放动画，如果导致卡顿可以选择关闭这个选项</div></div>
+      <label class="switch"><input type="checkbox" id="chargeAnim"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Read Bluetooth battery">自动读取蓝牙设备电量</div>
+      <div class="sub" data-en="Uses the Bluetooth battery Windows already knows (same as in Windows Settings); doesn&#x27;t talk to the device">读取 Windows 已经知道的蓝牙电量（和系统设置里看到的一样），不和设备通信</div></div>
+      <label class="switch"><input type="checkbox" id="autoBt"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Read standard HID battery">自动读取 HID 标准电量</div>
+      <div class="sub" data-en="For devices that declare the standard battery field in their HID descriptor">设备在描述符里声明了标准电量字段时，按 HID 规范读取</div></div>
+      <label class="switch"><input type="checkbox" id="autoHid"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Recognize common brands">自动识别常见品牌</div>
+      <div class="sub"><span data-en="Reads mice, keyboards, headsets and controllers from common brands, using open-source protocol notes">按开源资料读取常见品牌的鼠标、键盘、耳机和手柄</span> <button class="more-btn" data-more="fam">详情</button></div>
+      <div class="more" id="more-fam" hidden>
+        <div data-en="Logitech, Razer, SteelSeries, Glorious, ATK / VXE / Pulsar / Kysona, Sony and Xbox controllers, plus headsets supported by HeadsetControl. Only models listed in the open-source sources are read; see CREDITS.md.">Logitech、Razer、SteelSeries、Glorious、ATK / VXE / Pulsar / Kysona、Sony 手柄、Xbox 手柄，
+          以及通过 HeadsetControl 支持的耳机。只读开源资料里列出的型号，来源见 CREDITS.md。</div>
+        <div id="hcStatus"></div>
+      </div></div>
+      <label class="switch"><input type="checkbox" id="autoFam"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Extended device support">扩展设备适配</div>
+      <div class="sub"><span data-en="Uses the official BatteryHub to read more brands">用官方原版 BatteryHub 读取更多品牌的设备</span> · <span id="engineBrief"></span>
+        <button class="more-btn" data-more="engine">详情</button></div>
+      <div class="more" id="more-engine" hidden>
+        <div data-en="BatteryHub is an open-source program by krisgfx9 (GPL-3.0) that supports many brands. We only call its public command-line interface and don&#x27;t modify its code. Not every model it lists has been tested.">BatteryHub 是 krisgfx9 写的开源程序（GPL-3.0），适配了很多品牌的设备。我们只调用它公开的命令行接口，不改它的代码。
+          它支持的型号不一定每个都实测过。</div>
+        <div id="engineStatus"></div>
+      </div></div>
+      <label class="switch"><input type="checkbox" id="expandedEngine"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Recognize other mice by chipset">按芯片方案识别其他鼠标</div>
+      <div class="sub"><span data-en="Reads mice that aren&#x27;t in the model list but use the same chipset">读取型号表里没有、但芯片方案相同的鼠标</span> <button class="more-btn" data-more="chip">详情</button></div>
+      <div class="more" id="more-chip" hidden>
+        <div data-en="For example Redragon, G-Wolves, HECATE, Thunderobot and Scyrox mice built on the same chipset. Before sending anything, the app checks the vendor, device type, report layout and an exclusion list, and the reply must pass a checksum. A similar layout still doesn&#x27;t guarantee compatibility, so turn this off any time if something looks wrong.">比如 Redragon、G-Wolves、HECATE、钛度、Scyrox 这些用了同一套芯片方案的鼠标。
+          发命令前会核对厂商、设备类型、报告特征和排除名单，回复还要通过校验；特征相似也不能保证一定兼容，有问题可以随时关掉。</div>
+      </div></div>
+      <label class="switch"><input type="checkbox" id="autoChip"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Official web driver buttons">官方网页驱动入口</div>
+      <div class="sub"><span data-en="Shows a button next to devices whose brand has an official web driver; it opens the brand&#x27;s own page">设备的牌子有官方网页驱动时，在设备旁边显示按钮，打开厂商官网的网页驱动</span> <button class="more-btn" data-more="web">详情</button></div>
+      <div class="more" id="more-web" hidden>
+        <div data-en="Only brands with an official address (35 so far), such as ATK, VXE, VAXEE, Scyrox, Pulsar, LAMZU, WLmouse, G-Wolves, Finalmouse, Ninjutso, Arbiter, Sprime, Hitscan, Rapoo, DAREU, AULA, AJAZZ, Akko, MCHOSE, VGN, Darmoshark, Thunderobot, Machenike, TAIDU, Redragon, Keychron, plus the models supported by Razer Synapse Web, SteelSeries GG Web, ROG Gear Link and CORSAIR Web Hub. Brands without a web driver get no button. Web drivers need Chrome or Edge; if your default browser is something else (Firefox, for example), the page opens in Edge. Changes you make in a web driver are saved to the device by the brand&#x27;s page, not by this app.">只收录有官方地址的牌子（目前 35 个），比如 ATK、VXE、VAXEE、赛洛斯、Pulsar、LAMZU、WLmouse、G-Wolves、Finalmouse、Ninjutso、Arbiter、Sprime、Hitscan、
+          雷柏、达尔优、狼蛛、黑爵、Akko、迈从、VGN、达摩鲨、雷神、机械师、钛度、红龙、Keychron，以及雷蛇 Synapse Web、赛睿 GG Web、华硕 ROG Gear Link、CORSAIR Web Hub 支持的型号。
+          没有网页驱动的牌子不显示按钮。网页驱动要用 Chrome 或 Edge，默认浏览器是别的（比如 Firefox）时会用 Edge 打开。在网页驱动里改的设置是厂商网页写进设备的，和本软件无关。</div>
+      </div></div>
+      <label class="switch"><input type="checkbox" id="webDrivers"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Low battery alert">低电量提醒</div>
+      <div class="sub" data-en="Notify when a device drops below this level, and show it in red on the taskbar">电量降到这个数以下时弹通知，任务栏上显示红色</div></div>
+      <input type="number" id="low" min="5" max="50" step="5"> %</div>
+    <div class="row"><div class="grow"><div class="name" data-en="Reading interval">读取间隔</div>
+      <div class="sub" data-en="How often battery levels update. Some devices limit how often they can be asked, so don&#x27;t set this too short">多久更新一次电量。部分设备限制查询频率，不建议设置得太短</div></div>
+      <select id="poll">
+        <option value="30" data-en="30 seconds">30 秒</option><option value="60" data-en="1 minute">1 分钟</option>
+        <option value="120" data-en="2 minutes">2 分钟</option><option value="300" data-en="5 minutes">5 分钟</option>
+        <option value="600" data-en="10 minutes">10 分钟</option><option value="1800" data-en="30 minutes">30 分钟</option>
+      </select></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Start with Windows">开机自动启动</div>
+      <div class="sub" data-en="Runs in the tray after you sign in to Windows">登录 Windows 后自动在托盘运行</div></div>
+      <label class="switch"><input type="checkbox" id="autostart"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Shortcut">快捷方式</div>
+      <div class="sub" data-en="Adds a BatterySenti shortcut to the desktop and Start menu that opens this window">在桌面和开始菜单放一个“BatterySenti”，双击打开这个窗口</div></div>
+      <button id="shortcut" data-en="Create">创建</button></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Clear all data">清除所有数据</div>
+      <div class="sub" data-en="Deletes settings, logs, battery history, start with Windows and shortcuts, then quits. The app files stay.">删除设置、日志、电量记录、开机自启和快捷方式，然后退出程序。程序文件本身不删。</div></div>
+      <button id="clearData" data-en="Clear">清除</button></div>
+  </div>
+
+  <h2 data-en="Report a problem">反馈问题</h2>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="name" data-en="A device can&#x27;t be read or shows the wrong level">设备读不到、电量不对</div>
+      <div class="sub" data-en="Copy the diagnostic info and paste it to the developer">如果遇到问题，可以把诊断信息复制下来，粘贴给开发者</div></div>
+      <div class="actions"><button id="diag" class="primary" data-en="Copy diagnostic info">复制诊断信息</button>
+        <button id="fingerprints" data-en="Export device info">导出设备信息</button><button id="openLogs" data-en="Open log folder">打开日志文件夹</button></div></div>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script>
+/* terrain-ui assets/contours.js — github.com/sayuriovo/terrain-ui (MIT) */
+/* Terrain contours for a page background.
+   A seeded height field (warped gradient noise plus a few hills) traced with marching squares:
+   closed rings, every fifth line heavier, faint, masked to the top-right and bottom-left corners.
+
+   Usage (HTML tags are written with [ ] here, so this comment is safe to inline inside a script element):
+     [canvas class="tu-contours" id="contours" aria-hidden="true"][/canvas]
+     load this file, then call: TerrainContours.mount(document.getElementById('contours'), { seed: 1017 });
+
+   Options: seed (number), lines (count, default 22), opacity (0..1, default .09),
+            corners (true = two corner patches, false = whole canvas), colorVar (CSS variable for the line color). */
+(function (global) {
+  function makeNoise(seed) {
+    var s = seed >>> 0, P = new Uint8Array(512), p = [], i;
+    function rnd() { s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    for (i = 0; i < 256; i++) p[i] = i;
+    for (i = 255; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = p[i]; p[i] = p[j]; p[j] = x; }
+    for (i = 0; i < 512; i++) P[i] = p[i & 255];
+    function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+    function grad(h, x, y) { var g = h & 7, u = g < 4 ? x : y, v = g < 4 ? y : x; return ((g & 1) ? -u : u) + ((g & 2) ? -2 * v : 2 * v); }
+    function noise(x, y) {
+      var X = Math.floor(x) & 255, Y = Math.floor(y) & 255; x -= Math.floor(x); y -= Math.floor(y);
+      var u = fade(x), v = fade(y), a = P[X] + Y, b = P[X + 1] + Y;
+      var l1 = grad(P[a], x, y) + u * (grad(P[b], x - 1, y) - grad(P[a], x, y));
+      var l2 = grad(P[a + 1], x, y - 1) + u * (grad(P[b + 1], x - 1, y - 1) - grad(P[a + 1], x, y - 1));
+      return (l1 + v * (l2 - l1)) * .5;
+    }
+    function fbm(x, y, o) { var a = .5, f = 1, t = 0; for (var k = 0; k < o; k++) { t += a * noise(x * f + k * 7.3, y * f); f *= 2.02; a *= .5; } return t; }
+    var hills = []; for (i = 0; i < 4; i++) hills.push({ x: rnd(), y: rnd(), r: .1 + rnd() * .18, h: .4 + rnd() * .5 });
+    return function height(u, v, asp) {
+      var x = u * 2.6 * asp, y = v * 2.6, qx = fbm(x + 5.2, y + 1.3, 3), qy = fbm(x + 1.7, y + 9.2, 3);
+      var h = fbm(x + .9 * qx, y + .9 * qy, 5);
+      for (var k = 0; k < hills.length; k++) { var m = hills[k], dx = (u - m.x) * asp, dy = v - m.y; h += m.h * Math.exp(-(dx * dx + dy * dy) / (m.r * m.r)); }
+      return h;
+    };
+  }
+
+  function draw(cv, opts) {
+    opts = opts || {};
+    var ctx = cv.getContext('2d'); if (!ctx) return;
+    var height = makeNoise(opts.seed == null ? 1017 : opts.seed);
+    var n = opts.lines || 22, alpha = opts.opacity == null ? .09 : opts.opacity;
+    var r = cv.getBoundingClientRect(), W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+    var dpr = Math.min(global.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+
+    var C = W < 600 ? 5 : 6, gw = Math.ceil(W / C) + 1, gh = Math.ceil(H / C) + 1, F = new Float32Array(gw * gh), mn = 1e9, mx = -1e9, asp = W / H, i, j;
+    for (j = 0; j < gh; j++) for (i = 0; i < gw; i++) { var h = height(i * C / W, j * C / H, asp); F[j * gw + i] = h; if (h < mn) mn = h; if (h > mx) mx = h; }
+    var step = (mx - mn) / (n + 1);
+
+    function trace(lv) {
+      for (var j = 0; j < gh - 1; j++) for (var i = 0; i < gw - 1; i++) {
+        var k = j * gw + i, a = F[k], b = F[k + 1], c = F[k + gw + 1], d = F[k + gw];
+        var code = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (c > lv ? 2 : 0) | (d > lv ? 1 : 0);
+        if (!code || code === 15) continue;
+        var x0 = i * C, y0 = j * C;
+        var T = [x0 + C * (lv - a) / (b - a), y0], R = [x0 + C, y0 + C * (lv - b) / (c - b)];
+        var B = [x0 + C * (lv - d) / (c - d), y0 + C], L = [x0, y0 + C * (lv - a) / (d - a)];
+        var seg = { 1: [L, B], 14: [L, B], 2: [B, R], 13: [B, R], 3: [L, R], 12: [L, R], 4: [T, R], 11: [T, R], 6: [T, B], 9: [T, B], 7: [T, L], 8: [T, L] }[code];
+        if (seg) { ctx.moveTo(seg[0][0], seg[0][1]); ctx.lineTo(seg[1][0], seg[1][1]); continue; }
+        var hi = (a + b + c + d) / 4 > lv; // saddle: decide by the cell center
+        if ((code === 5) === hi) { ctx.moveTo(L[0], L[1]); ctx.lineTo(T[0], T[1]); ctx.moveTo(B[0], B[1]); ctx.lineTo(R[0], R[1]); }
+        else { ctx.moveTo(T[0], T[1]); ctx.lineTo(R[0], R[1]); ctx.moveTo(L[0], L[1]); ctx.lineTo(B[0], B[1]); }
+      }
+    }
+
+    var color = getComputedStyle(document.documentElement).getPropertyValue(opts.colorVar || '--tu-ink').trim() || '#161616';
+    ctx.strokeStyle = color; ctx.globalAlpha = alpha;
+    ctx.lineWidth = .8; ctx.beginPath(); for (var q = 1; q <= n; q++) if (q % 5) trace(mn + q * step); ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.beginPath(); for (q = 5; q <= n; q += 5) trace(mn + q * step); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    if (opts.corners !== false) {
+      var m = document.createElement('canvas'); m.width = W; m.height = H; var mc = m.getContext('2d');
+      var R1 = Math.max(W, H) * .42, g1 = mc.createRadialGradient(W * .96, 0, R1 * .2, W * .96, 0, R1);
+      g1.addColorStop(0, '#000'); g1.addColorStop(1, 'rgba(0,0,0,0)');
+      var R2 = Math.max(W, H) * .34, g2 = mc.createRadialGradient(0, H, R2 * .2, 0, H, R2);
+      g2.addColorStop(0, '#000'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+      mc.fillStyle = g1; mc.fillRect(0, 0, W, H); mc.fillStyle = g2; mc.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(m, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  function mount(cv, opts) {
+    var t = 0, redraw = function () { draw(cv, opts); };
+    global.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(redraw, 120); });
+    global.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+    new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    redraw();
+  }
+
+  global.TerrainContours = { draw: draw, mount: mount };
+})(window);
+</script>
+<script>
+const GLYPH = { headset: "\ue7f6", mouse: "\ue962", keyboard: "\ue765", gamepad: "\ue7fc",
+                bluetooth: "\ue702", device: "\ue772" };
+// 界面语言（core/i18n.py 同一套）：L("中文", "English")；静态文字写在元素的 data-en 里
+let LANG = "zh";
+const L = (zh, en) => (LANG === "en" ? en : zh);
+// 托盘程序存的状态说明（v0.71）：两种语言都有时按当前语言取，切换语言时马上跟着变
+const NOTE = (n) => (n && typeof n === "object" ? L(n.zh, n.en) : n);
+function applyStatic() {
+  document.querySelectorAll("[data-en]").forEach((el) => {
+    if (el.dataset.zh === undefined) el.dataset.zh = el.innerHTML;
+    el.innerHTML = LANG === "en" ? el.dataset.en : el.dataset.zh;
+  });
+  document.querySelectorAll("[data-en-title]").forEach((el) => {
+    if (el.dataset.zhTitle === undefined) el.dataset.zhTitle = el.title;
+    el.title = LANG === "en" ? el.dataset.enTitle : el.dataset.zhTitle;
+  });
+  document.querySelectorAll(".more-btn[data-more]").forEach((btn) => {   // 只管"详情"按钮；"显示 / 隐藏"按钮（othersToggle）由 renderOthers 自己画
+    const box = $("more-" + btn.dataset.more);
+    if (box) btn.textContent = box.hidden ? L("详情", "Details") : L("收起", "Hide");
+  });
+  $("langBtn").textContent = LANG === "en" ? "中文" : "English";
+  document.documentElement.lang = LANG === "en" ? "en" : "zh-CN";
+  document.title = L("BatterySenti · 设置", "BatterySenti · Settings");
+}
+const SOURCE = () => ({ protocol: "", bluetooth: L("蓝牙 · 系统提供", "Bluetooth · Windows"), hid: L("HID 标准电量", "Standard HID"),
+  family: L("品牌协议", "Brand protocol"), extra: L("品牌协议", "Brand protocol"), engine: "BatteryHub",
+  manual: L("手动估算", "Estimated"), learned: L("抓包学习", "Learned"), community: L("共享适配", "Shared") });
+// 设备 id 前缀 → 更具体的来源说明
+const SOURCE_BY_ID = () => [["headsetcontrol:", "HeadsetControl"], ["xinput:", L("Xbox · 系统提供", "Xbox · Windows")]];
+const KINDS = () => [["mouse", L("鼠标", "Mouse")], ["keyboard", L("键盘", "Keyboard")], ["headset", L("耳机", "Headset")],
+                     ["gamepad", L("手柄", "Controller")], ["device", L("其他", "Other")]];
+let data = null, prefsShown = false;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 1400);
+}
+
+function sourceTag(d) {
+  if (d.chip) return L("芯片方案识别", "Chipset match");
+  const hit = SOURCE_BY_ID().find(([p]) => d.id.startsWith(p));
+  return hit ? hit[1] : SOURCE()[d.source];
+}
+
+function deviceStatus(d) {
+  if (!d.present) return d.source === "bluetooth" ? L("未连接", "Not connected") : L("未插入", "Not plugged in");
+  const IN = L("已插入 · ", "Plugged in · ");
+  if (!d.ready) return IN + (d.problem || L("还没有电量协议", "No battery protocol yet"));
+  if (d.note && (d.pct === null || d.pct === undefined || d.stale)) return NOTE(d.note);
+  if (d.pct === null || d.pct === undefined) {
+    return data.tray_running ? IN + L("休眠中或还没读到（动一下设备，再点立即刷新）", "asleep or not read yet (move it, then click Refresh now)")
+                             : IN + L("托盘程序没有运行", "the tray app isn't running");
+  }
+  if (d.estimated) return IN + (NOTE(d.note) || L("按续航估算，可能不准", "estimated from battery life, may be off"));
+  if (d.stale) return IN + L(`设备休眠中，显示的是 ${d.time} 的读数`, `asleep, showing the reading from ${d.time}`);
+  return IN + (d.charging ? (d.charging_guess ? L("可能在充电（按电量上升推断） · ", "probably charging (level is rising) · ")
+                                             : L("充电中 · ", "charging · ")) : "") + L(`${d.time} 读取`, `read at ${d.time}`);
+}
+
+// 列表只在内容真的变了时才重画：以前每 5 秒整块重画，开关动画、悬停效果会被打断
+let mineHtml = null, othersHtml = null;
+function renderMine(syncOnly) {
+  const low = data.settings.low_battery_percent;
+  const hiddenSet = new Set(data.settings.hidden_devices);     // 以设置为准（刚点的开关马上算数）
+  const html = data.devices.map((d) => {
+    const has = d.present && d.pct !== null && d.pct !== undefined;
+    const pctClass = has && d.pct <= low && !d.stale ? "pct low" : "pct";
+    const segs = has ? Math.ceil(Math.max(0, Math.min(100, d.pct)) / 10) : 0;    // 10 格电量条，亮几格
+    return `<div class="row ${d.present ? "" : "dim"}">
+      <div class="icon">${GLYPH[d.kind] || GLYPH.mouse}</div>
+      <div class="grow"><div class="name"><span class="label" title="${esc(d.orig_name)}">${esc(d.name)}</span><button class="edit" data-edit="${esc(d.id)}" title="${L("改名", "Rename")}">\ue70f</button>${d.vidpid ? `<span class="tag">${esc(d.vidpid)}</span>` : ""}${sourceTag(d) ? `<span class="tag ${d.chip ? "chip" : "wireless"}">${sourceTag(d)}</span>` : ""}</div>
+        <div class="sub">${esc(deviceStatus(d))}${webBtn(d.web_driver)}${d.learned ? `<button class="mini" data-ldel="${esc(d.id)}">${L("删除学到的读法", "Forget learned reading")}</button>` : ""}${d.manual ? `<button class="mini" data-charged="${esc(d.id)}">${L("已充满", "Fully charged")}</button><button class="mini" data-medit="${esc(d.id)}">${L("修改名称、电量、续航", "Edit")}</button><button class="mini" data-mdel="${esc(d.id)}">${L("删除估算", "Remove estimate")}</button>` : ""}</div>
+        ${d.manual ? `<div id="mf-${esc(d.id)}"></div>` : ""}</div>
+      <div class="battery ${d.stale ? "dim" : ""}">
+        <div class="${pctClass}">${has ? (d.estimated ? "≈" : "") + d.pct + "%" : esc(d.present && d.display_text || "--")}</div>
+        <div class="bar">${segs ? `<i class="${d.charging && !d.stale ? "charging" : ""}" style="width:${segs * 10}%;--full:${1000 / segs}%"></i>` : ""}</div></div>
+      <label class="switch" title="${L("在任务栏和托盘菜单中显示", "Show on the taskbar and in the tray menu")}">
+        <input type="checkbox" data-id="${esc(d.id)}" ${hiddenSet.has(d.id) ? "" : "checked"}><span></span></label>
+    </div>`;
+  }).join("") || `<div class="empty">${L("还没有读到任何设备", "No devices yet")}</div>`;
+  if (syncOnly === true || html === mineHtml) { mineHtml = html; return; }   // 页面上已经是这个样子
+  mineHtml = html;
+  $("mine").innerHTML = html;
+  $("mine").querySelectorAll("input[data-id]").forEach((box) =>
+    box.addEventListener("change", () => toggleDevice(box.dataset.id, box.checked)));
+  $("mine").querySelectorAll("button[data-edit]").forEach((btn) =>
+    btn.addEventListener("click", () => startRename(btn)));
+  bindWebBtns($("mine"));
+  $("mine").querySelectorAll("button[data-ldel]").forEach((btn) => btn.addEventListener("click", async () => {
+    await window.pywebview.api.learn_delete(btn.dataset.ldel);
+    toast(L("已删除学到的读法", "Learned reading removed")); setTimeout(load, 1500); }));
+  $("mine").querySelectorAll("button[data-charged]").forEach((btn) => btn.addEventListener("click", async () => {
+    data.settings = await window.pywebview.api.manual_charged(btn.dataset.charged);
+    toast(L("已记为充满，从 100% 重新估算", "Marked as full; estimating from 100% again")); setTimeout(load, 1500); }));
+  $("mine").querySelectorAll("button[data-mdel]").forEach((btn) => btn.addEventListener("click", async () => {
+    data.settings = await window.pywebview.api.manual_delete(btn.dataset.mdel);
+    toast(L("已删除估算", "Estimate removed")); setTimeout(load, 1500); }));
+  $("mine").querySelectorAll("button[data-medit]").forEach((btn) => btn.addEventListener("click", () => {
+    const d = data.devices.find((x) => x.id === btn.dataset.medit);
+    openManualForm(document.getElementById("mf-" + d.id), d.vidpid, d.manual.name, d.manual.kind, d.manual.hours, d.pct ?? 100);
+  }));
+}
+
+let renaming = false;   // 改名时暂停自动刷新，免得输入框被刷掉
+
+function startRename(btn) {
+  const d = data.devices.find((x) => x.id === btn.dataset.edit);
+  const label = btn.previousElementSibling;
+  const input = document.createElement("input");
+  input.className = "rename";
+  input.value = d.name;
+  input.placeholder = d.orig_name;
+  label.replaceWith(input);
+  btn.style.display = "none";
+  renaming = true;
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = async (keep) => {
+    if (done) return;
+    done = true;
+    renaming = false;
+    if (keep && input.value.trim() !== d.name) {
+      data.settings = await window.pywebview.api.rename(d.id, input.value);
+      toast(input.value.trim() ? L("已改名", "Renamed") : L("已恢复原名", "Original name restored"));
+    }
+    mineHtml = null;     // 输入框是直接改在页面上的，要整块重画一次
+    load();
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") finish(true);
+    if (e.key === "Escape") finish(false);
+  });
+  input.addEventListener("blur", () => finish(true));
+}
+
+// 官方网页驱动按钮（v0.57）：网址只在后台的表里，页面只传牌子的 key
+function webBtn(w) {
+  if (!w) return "";
+  const label = w.kind === "web" ? L("网页驱动", "Web driver") : L("官方驱动页", "Driver page");
+  const tip = `${w.brand} · ${w.host}` + (w.note ? ` · ${L(w.note[0], w.note[1])}` : "");
+  return `<button class="mini" data-web="${esc(w.key)}" title="${esc(tip)}">${label} ↗</button>`;
+}
+
+function bindWebBtns(root) {
+  root.querySelectorAll("button[data-web]").forEach((btn) => btn.addEventListener("click", async () => {
+    const r = await window.pywebview.api.open_web_driver(btn.dataset.web);
+    if (!r || !r.ok) { toast(L("没能打开", "Couldn't open it")); return; }
+    toast(r.browser === "edge"
+      ? L(`已用 Edge 打开 ${r.host}（网页驱动要 Chrome 或 Edge）`, `Opened ${r.host} in Edge (web drivers need Chrome or Edge)`)
+      : L(`已打开 ${r.host}`, `Opened ${r.host}`));
+  }));
+}
+
+let showAllOthers = false;     // "其他设备"默认只列外设（v0.55），点"显示"才列灯光控制器之类
+function renderOthers() {
+  const list = showAllOthers ? data.others : data.others.filter((o) => o.peripheral !== false);
+  const hiddenCount = data.others.length - data.others.filter((o) => o.peripheral !== false).length;
+  $("othersHidden").innerHTML = hiddenCount
+    ? (showAllOthers ? L(`包括 ${hiddenCount} 个不是外设的设备（灯光控制器、电源、主板上的设备之类）。`, `Including ${hiddenCount} non-peripheral device(s) (lighting controllers, power devices, motherboard devices and so on). `)
+                       + `<button class="more-btn" id="othersToggle">${L("隐藏", "Hide")}</button>`
+                     : L(`另外 ${hiddenCount} 个不是外设的设备没有列出来（灯光控制器、电源、主板上的设备之类）。`, `${hiddenCount} non-peripheral device(s) not listed (lighting controllers, power devices, motherboard devices and so on). `)
+                       + `<button class="more-btn" id="othersToggle">${L("显示", "Show")}</button>`)
+    : "";
+  if (hiddenCount) $("othersToggle").onclick = () => { showAllOthers = !showAllOthers; othersHtml = null; renderOthers(); };
+  const html = list.map((o) => `<div class="row${o.peripheral === false ? " dim" : ""}">
+      <div class="icon"></div>
+      <div class="grow"><div class="name">${esc(o.name)}<span class="tag" title="${o.vidpids.length > 1 ? L("同一个设备的几个接口", "Several interfaces of the same device") : ""}">${esc(o.vidpids.join(" / "))}</span>
+        ${o.maybe_wireless ? `<span class="tag wireless">${L("可能是无线设备", "Probably wireless")}</span>` : ""}</div>
+        <div class="sub">${esc(o.status)}${o.denied ? "" : `<button class="mini" data-help="${esc(o.vidpid)}">${L("读不到电量？", "No battery reading?")}</button>`}${webBtn(o.web_driver)}</div>
+        <div id="mf-${esc(o.vidpid)}"></div></div></div>`).join("")
+    || `<div class="empty">${L("没有其他设备", "No other devices")}</div>`;
+  if (html === othersHtml) return;
+  othersHtml = html;
+  $("others").innerHTML = html;
+  bindWebBtns($("others"));
+  $("others").querySelectorAll("button[data-help]").forEach((btn) => btn.addEventListener("click", () => {
+    const o = data.others.find((x) => x.vidpid === btn.dataset.help);
+    const box = document.getElementById("mf-" + o.vidpid);
+    if (box.innerHTML) { box.innerHTML = ""; formOpen = false; return; }    // 再点一次收起
+    openChoices(box, o);
+  }));
+}
+
+// 读不到电量时的两个办法：按续航估算 / 从官方驱动学
+function openChoices(box, o) {
+  document.querySelectorAll("[id^='mf-']").forEach((b) => { if (b !== box) b.innerHTML = ""; });
+  formOpen = true;
+  box.innerHTML = `<div class="choices">
+    <div class="choice">
+      <div class="title">⏳ ${L("按续航估算", "Estimate from battery life")}</div>
+      <div class="desc">${L("自己填续航时间（官方商品页一般有写），接收器插着的时候按时间往下扣。电脑关机期间的耗电算不进去，可能不准。",
+        "Enter the battery life (usually on the product page). The level counts down while the receiver is plugged in. Drain while the PC is off isn't counted, so it may be off.")}</div>
+      <div class="pills"><span class="pill-good">${L("1 分钟", "1 minute")}</span><span class="pill-good">${L("不用装软件", "Nothing to install")}</span><span class="pill-warn">${L("数字是估的", "Estimated")}</span></div>
+      <button class="c-manual">${L("开始估算", "Estimate")}</button>
+    </div>
+    <div class="choice rec">
+      <div class="title">📡 ${L("从官方驱动学", "Learn from the official driver")} <span class="pill-rec">${L("推荐", "Recommended")}</span></div>
+      <div class="desc">${L("用 Wireshark 抓下官方驱动读电量的过程，导进来以后软件会自己读电量，和适配过的设备一样。",
+        "Capture the official driver reading the battery with Wireshark and import it. After that the app reads the real battery level itself, like a supported device.")}</div>
+      <div class="pills"><span class="pill-good">${L("真实电量", "Real level")}</span><span class="pill-warn">${L("要抓两次包", "Two captures")}</span><span class="pill-warn">${L("要装 Wireshark", "Needs Wireshark")}</span></div>
+      <button class="primary c-learn">${L("开始", "Start")}</button>
+    </div>
+    <div class="choices-note">${L("官方驱动显示不了电量的设备只能估算。可以先估算着用，学会以后自动换成真实电量。",
+      "If the official driver can't show the battery either, estimating is the only option. You can estimate for now; once a reading is learned, it replaces the estimate.")}</div>
+  </div>`;
+  box.querySelector(".c-manual").addEventListener("click", () =>
+    openManualForm(box, o.vidpid, o.suggest_name || o.vidpid, o.suggest_kind || "mouse", "", 100));
+  box.querySelector(".c-learn").addEventListener("click", () => openLearn(box, o));
+}
+
+// 从官方驱动学（core/capture_learn.py）：用户自己抓包，程序只读文件分析
+function openLearn(box, o) {
+  formOpen = true;
+  const files = [{ path: "", pct: "" }, { path: "", pct: "" }];
+  const base = (p) => p.split(/[\\/]/).pop();
+  const draw = () => {
+    box.innerHTML = `<div class="manual-form learn">
+      <div class="name">${L("从官方驱动抓电量", "Capture the battery reading from the official driver")}</div>
+      <details class="qa"><summary>${L("Wireshark 是什么？去哪下载？", "What is Wireshark and where do I get it?")}</summary>
+        <div>${L("Wireshark 是一个免费开源的抓包软件，能记录电脑和 USB 设备之间收发的数据。",
+          "Wireshark is a free, open-source capture tool that records the data going between your PC and USB devices.")}</div>
+        <div>${L("在搜索引擎里搜“Wireshark”，进它的官网，点 Download 下载 Windows 安装包，别从第三方下载站下。安装时在组件里勾上 <b>USBPcap</b>（默认不勾，不勾就抓不到 USB 设备），装完可能要重启电脑。",
+          "Search for “Wireshark”, open its official site and download the Windows installer from the Download page; avoid third-party download sites. In the installer, tick <b>USBPcap</b> (it's off by default, and without it USB devices can't be captured). You may need to restart afterwards.")}</div>
+      </details>
+      <ol>
+        <li>${L("打开 Wireshark，双击 <b>USBPcap</b> 开头的接口开始抓包（不确定是哪个，就每个都试一次）。",
+          "Open Wireshark and double-click an interface starting with <b>USBPcap</b> to start capturing (if you're not sure which one, try each).")}</li>
+        <li>${L("打开官方驱动，等它显示出电量，记下这个数。", "Open the official driver, wait until it shows the battery level, and note the number.")}</li>
+        <li>${L("回到 Wireshark 停止抓包，“文件 → 另存为”存成 .pcapng。", "Stop the capture in Wireshark and use File → Save As to save it as .pcapng.")}</li>
+        <li>${L("用一段时间、电量变了 10% 以上，再抓一次。两个文件都要（先放一个也能看看找不找得到）。",
+          "After the level has changed by 10% or more, capture again. Both files are needed (you can try one first to see whether anything is found).")}</li>
+      </ol>
+      <div class="tip">${L("抓包时别打字，键盘也会被录进去。文件只在本机分析，原始抓包不会被复制或上传，保存时只留用到的几帧。",
+        "Don't type while capturing, since the keyboard is recorded too. Files are analyzed on this PC only; the original capture is never copied or uploaded, and only the few packets needed are kept.")}</div>
+      ${files.map((f, i) => `<div class="file-row">
+        <span>${L("抓包", "Capture")} ${i + 1}</span>
+        <button class="mini l-pick" data-i="${i}">${f.path ? L("换一个", "Change") : L("选择文件", "Choose file")}</button>
+        <span class="file-name" title="${esc(f.path)}">${f.path ? esc(base(f.path)) : L("（还没选）", "(none)")}</span>
+        <label>${L("当时显示", "Driver showed")} <input type="number" class="l-pct" data-i="${i}" min="1" max="100" step="1" value="${esc(f.pct)}"> %</label>
+      </div>`).join("")}
+      <div class="err"></div>
+      <div><button class="primary l-go">${L("分析", "Analyze")}</button> <button class="l-back">${L("返回", "Back")}</button></div>
+    </div>`;
+    const q = (c) => box.querySelector(c);
+    box.querySelectorAll(".l-pct").forEach((inp) => inp.addEventListener("input", () => {
+      files[inp.dataset.i].pct = inp.value; q(".err").textContent = ""; }));
+    box.querySelectorAll(".l-pick").forEach((btn) => btn.addEventListener("click", async () => {
+      const path = await window.pywebview.api.pick_capture();
+      if (path) { files[btn.dataset.i].path = path; draw(); }
+    }));
+    q(".l-back").addEventListener("click", () => openChoices(box, o));
+    q(".l-go").addEventListener("click", async () => {
+      const chosen = files.filter((f) => f.path);
+      if (!chosen.length) { q(".err").textContent = L("先选一个抓包文件", "Choose a capture file first"); return; }
+      if (chosen.length > 1 && chosen[0].path === chosen[1].path) { q(".err").textContent = L("两次选的是同一个文件", "Both are the same file"); return; }
+      if (chosen.some((f) => !(Number(f.pct) >= 1 && Number(f.pct) <= 100))) {
+        q(".err").textContent = L("每个文件都要填官方驱动当时显示的电量（1 到 100）", "Enter the level the driver showed for each file (1 to 100)"); return; }
+      q(".l-go").textContent = L("分析中…", "Analyzing…"); q(".l-go").disabled = true;
+      try {
+        const r = await window.pywebview.api.learn_analyze(o.vidpid, chosen.map((f) => ({ path: f.path, pct: Number(f.pct) })));
+        showLearnResult(box, o, r, draw);
+      } catch (e) {
+        q(".err").textContent = String(e.message || e); q(".l-go").textContent = L("分析", "Analyze"); q(".l-go").disabled = false;
+      }
+    });
+  };
+  draw();
+}
+
+function showLearnResult(box, o, r, back) {
+  const kinds = KINDS();
+  box.innerHTML = `<div class="manual-form learn">
+    <div class="result">${esc(r.message)}</div>
+    ${(r.warnings || []).map((w) => `<div class="warn">${esc(w)}</div>`).join("")}
+    ${r.savable ? `<div class="fields">
+      <label>${L("名称", "Name")} <input type="text" class="m-name" maxlength="40" value="${esc(o.suggest_name || o.vidpid)}"></label>
+      <label>${L("类型", "Type")} <select class="m-kind">${kinds.map(([k, t]) => `<option value="${k}" ${k === (o.suggest_kind || "mouse") ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+    </div>
+    <div class="tip">${L("保存后托盘程序会用这条命令读一次，看读到的和官方驱动显示的是否一致。",
+      "After saving, the tray app reads the device once with this command so you can compare it with the driver.")}</div>` : ""}
+    <div class="err"></div>
+    <div>${r.savable ? `<button class="primary l-save">${L("保存并试读", "Save and test")}</button> ` : ""}<button class="l-back">${r.ok ? L("返回加抓包", "Back to add a capture") : L("返回修改", "Back")}</button></div>
+  </div>`;
+  const q = (c) => box.querySelector(c);
+  q(".l-back").addEventListener("click", back);
+  if (!r.savable) return;
+  q(".l-save").addEventListener("click", async () => {
+    try {
+      const saved = await window.pywebview.api.learn_save(o.vidpid, q(".m-name").value.trim(), q(".m-kind").value);
+      waitFirstReading(box, saved);
+    } catch (e) { q(".err").textContent = String(e.message || e); }
+  });
+}
+
+async function waitFirstReading(box, saved) {
+  box.innerHTML = `<div class="manual-form learn"><div class="result">${L(`已保存“${esc(saved.name)}”，托盘程序正在试读…`, `Saved “${esc(saved.name)}”. The tray app is reading it…`)}</div></div>`;
+  let dev = null;
+  for (let i = 0; i < 12 && !(dev && dev.pct !== null && dev.pct !== undefined); i++) {
+    await new Promise((ok) => setTimeout(ok, 2000));
+    try { dev = (await window.pywebview.api.get_data()).devices.find((d) => d.id === saved.id); } catch (e) { /* 下一次再试 */ }
+  }
+  const got = dev && dev.pct !== null && dev.pct !== undefined;
+  box.innerHTML = `<div class="manual-form learn">
+    <div class="result">${got ? L(`读到 ${dev.pct}%。和官方驱动现在显示的一样就说明学对了。`, `Read ${dev.pct}%. If the driver shows the same, it worked.`)
+      : (data.tray_running ? L("还没读到：设备可能在休眠，动一下它，再点右上角“立即刷新”。之后可以在“我的设备”里看。",
+                               "No reading yet. The device may be asleep: move it and click Refresh now. You can check it under My devices later.")
+                           : L("托盘程序没有运行，启动后会自动读。", "The tray app isn't running; it will read the device when started."))}</div>
+    <div class="tip">${L("对不上的话点“删除这个读法”，再换两个抓包试试，或者改用估算。",
+      "If it doesn't match, click Forget this reading and try two new captures, or use an estimate instead.")}</div>
+    <div><button class="primary l-done">${L("完成", "Done")}</button> <button class="l-del">${L("删除这个读法", "Forget this reading")}</button></div>
+  </div>`;
+  box.querySelector(".l-done").addEventListener("click", () => { box.innerHTML = ""; formOpen = false; load(); });
+  box.querySelector(".l-del").addEventListener("click", async () => {
+    await window.pywebview.api.learn_delete(saved.id);
+    box.innerHTML = ""; formOpen = false; toast(L("已删除", "Removed")); setTimeout(load, 1500);
+  });
+}
+
+// 读不到电量的设备：用户自己填续航，程序按使用时间往下扣（core/manual_battery.py）
+let formOpen = false;
+function openManualForm(box, vidpid, name, kind, hours, pct) {
+  document.querySelectorAll("[id^='mf-']").forEach((b) => { if (b !== box) b.innerHTML = ""; });
+  formOpen = true;
+  const kinds = KINDS();
+  box.innerHTML = `<div class="manual-form">
+    <div class="fields">
+      <label>${L("名称", "Name")} <input type="text" class="m-name" maxlength="40" value="${esc(name)}" placeholder="${L("比如 VAXEE XE-S Wireless", "VAXEE XE-S Wireless")}"></label>
+      <label>${L("类型", "Type")} <select class="m-kind">${kinds.map(([k, t]) => `<option value="${k}" ${k === kind ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>${L("续航", "Battery life")} <input type="number" class="m-hours" min="0.5" max="5000" step="0.5" value="${esc(hours)}"> ${L("小时", "hours")}</label>
+      <label>${L("现在的电量", "Current level")} <input type="number" class="m-pct" min="1" max="100" step="1" value="${esc(pct)}"> %</label>
+    </div>
+    <div class="tip">${L(`名称一般只读到厂商或接收器的名字，可以改成你的具体型号。<br>
+      程序读不到这个设备的电量，会按续航时间估算：只在接收器插着、电脑开着的时候往下扣，充完电点“已充满”回到 100%。
+      任务栏和桌面卡片上不会另外标“估算”，所以显示的电量可能和实际不一样。<br>
+      不知道续航多少？可以问 AI：告诉它设备型号和你平时怎么用（每天用几个小时、灯效开没开、回报率多少），让它估一个续航时间。
+      官方写的续航一般是理想情况，估算结果可能不准，只能作参考。`,
+      `Usually only the brand or receiver name can be read, so you can change it to your exact model.<br>
+      The level counts down from the battery life only while the receiver is plugged in and the PC is on. After charging, click Fully charged to go back to 100%.
+      The taskbar and desktop cards don't mark it as an estimate, so it may differ from the real level.<br>
+      Not sure of the battery life? Ask an AI: give it the model and how you use it (hours a day, lighting, polling rate) and ask for an estimate.
+      Official figures are usually best-case, so treat the result as a rough guide.`)}</div>
+    <div class="err"></div>
+    <div><button class="primary m-save">${L("保存", "Save")}</button> <button class="m-cancel">${L("取消", "Cancel")}</button></div>
+  </div>`;
+  const q = (c) => box.querySelector(c);
+  q(".m-cancel").addEventListener("click", () => { box.innerHTML = ""; formOpen = false; });
+  q(".m-save").addEventListener("click", async () => {
+    const h = Number(q(".m-hours").value), p = Number(q(".m-pct").value);
+    if (!(h >= 0.5 && h <= 5000)) { q(".err").textContent = L("续航填 0.5 到 5000 之间的小时数", "Battery life must be 0.5 to 5000 hours"); return; }
+    if (!(p >= 1 && p <= 100)) { q(".err").textContent = L("电量填 1 到 100", "Level must be 1 to 100"); return; }
+    try {
+      data.settings = await window.pywebview.api.manual_save(vidpid, q(".m-name").value.trim() || vidpid,
+                                                             q(".m-kind").value, h, Math.round(p));
+      box.innerHTML = ""; formOpen = false;
+      toast(L("已保存，几秒内显示估算电量", "Saved. The estimate appears in a few seconds"));
+      setTimeout(load, 1500);
+    } catch (e) { q(".err").textContent = String(e.message || e); }
+  });
+  q(".m-hours").focus();
+}
+
+function renderHeadsetControl() {
+  $("hcStatus").textContent = data.headsetcontrol
+    ? L("HeadsetControl：已找到（", "HeadsetControl: found (") + data.headsetcontrol + L("）", ")")
+    : L("HeadsetControl：没有找到。可选安装，用来补充读取尚未被其他模块接管的设备。"
+        + "从 github.com/Sapd/HeadsetControl 的 Releases 下载 Windows 版，放到 tools\\headsetcontrol\\headsetcontrol.exe",
+        "HeadsetControl: not found. Optional; it reads extra headsets nothing else handles. Get the Windows build from "
+        + "the Releases page of github.com/Sapd/HeadsetControl and put it at tools\\headsetcontrol\\headsetcontrol.exe");
+}
+
+function renderTray() {
+  $("version").textContent = data.version || "";
+  $("trayDot").className = "dot" + (data.tray_running ? " on" : "");
+  $("trayText").textContent = data.tray_running ? L("后台运行中", "Running in background") : L("后台没有运行", "Not running");
+  $("trayDot").parentElement.title = data.tray_running
+    ? L("关掉这个窗口不会停止读取，电量继续显示在任务栏上", "Closing this window doesn't stop it; the taskbar readout keeps updating") : "";
+  $("startTray").style.display = data.tray_running ? "none" : "";
+  $("refreshNow").style.display = data.tray_running ? "" : "none";
+  $("quitTray").style.display = data.tray_running ? "" : "none";
+}
+
+function renderEngine() {
+  $("engineStatus").textContent = data.engine ? data.engine.status : "";
+  $("engineBrief").textContent = data.engine && data.engine.available ? L("已找到", "found") : L("没找到", "not found");
+  $("engineBrief").className = data.engine && data.engine.available ? "" : "missing";
+}
+
+function renderPrefs() {   // 只在第一次加载时填，避免刷新时打断正在输入的内容
+  const s = data.settings;
+  $("taskbar").checked = s.taskbar_widget;
+  $("desktopCards").checked = !!s.desktop_widget;
+  $("chargeAnim").checked = s.charge_animation !== false;
+  $("chargeAnim").disabled = !s.desktop_widget;
+  $("autoBt").checked = s.auto_bluetooth;
+  $("autoHid").checked = s.auto_hid_standard;
+  $("autoFam").checked = s.auto_families;
+  $("expandedEngine").checked = s.expanded_engine;
+  $("expandedEngine").disabled = !s.auto_families;
+  renderEngine();
+  $("autoChip").checked = s.auto_chip;
+  $("webDrivers").checked = !!s.web_driver_links;
+  $("autoChip").disabled = !s.auto_families;
+  $("low").value = s.low_battery_percent;
+  $("poll").value = String(s.poll_seconds);
+  if (!$("poll").value) {    // 不在下拉选项里的值，临时加一项
+    $("poll").insertAdjacentHTML("beforeend", `<option value="${s.poll_seconds}">${s.poll_seconds} ${L("秒", "s")}</option>`);
+    $("poll").value = String(s.poll_seconds);
+  }
+  $("autostart").checked = data.autostart;
+  prefsShown = true;
+}
+
+let lib = null;
+
+function renderLibrary() {
+  if (!lib) return;
+  if (document.activeElement !== $("libRepo")) $("libRepo").value = lib.repo;
+  $("libRef").textContent = lib.ref ? L(`当前版本 ${lib.ref.slice(0, 7)} · ${lib.fetched} 下载`, `Version ${lib.ref.slice(0, 7)} · downloaded ${lib.fetched}`)
+                                    : L("还没有下载过，点“检查更新”", "Not downloaded yet; click Check for updates");
+  $("libList").innerHTML = lib.devices.map((d) => `<div class="row">
+      <div class="icon">${GLYPH[d.kind] || GLYPH.mouse}</div>
+      <div class="grow"><div class="name">${esc(d.name)}<span class="tag">${esc(d.vidpid)}</span>
+        ${d.present ? `<span class="tag wireless">${L("已插入", "Plugged in")}</span>` : ""}</div>
+        <div class="sub">${d.ready ? esc((d.author ? L("提供者 ", "By ") + d.author + " · " : "") + (d.notes || "")) : L("不能使用：", "Can't be used: ") + esc(d.problem)}</div></div>
+      <label class="switch" title="${L("启用这条定义", "Use this definition")}"><input type="checkbox" data-key="${esc(d.key)}"
+        ${d.enabled ? "checked" : ""} ${d.ready ? "" : "disabled"}><span></span></label></div>`).join("")
+    || (lib.ref ? `<div class="empty">${L("仓库里还没有设备", "No devices in the repository yet")}</div>` : "");
+  $("libList").querySelectorAll("input[data-key]").forEach((box) => box.addEventListener("change", async () => {
+    const d = lib.devices.find((x) => x.key === box.dataset.key);
+    if (box.checked && !confirm(L(`启用后，程序会按别人提供的定义给 ${d.name}（${d.vidpid}）发送读取电量的报文。\n` +
+        `这条定义附带的抓包证据已经核对通过。确定启用吗？`,
+        `The app will send the battery-reading command from this shared definition to ${d.name} (${d.vidpid}).\n` +
+        `Its capture evidence has been checked. Turn it on?`))) { box.checked = false; return; }
+    await window.pywebview.api.library_enable(box.dataset.key, box.checked);
+    toast(box.checked ? L("已启用，几秒内生效", "On; takes effect in a few seconds") : L("已停用", "Off"));
+  }));
+}
+
+async function loadLibrary() {
+  try { lib = await window.pywebview.api.library_info(); } catch (e) { return; }
+  renderLibrary();
+}
+
+let langEpoch = 0;     // 每切换一次语言加 1：切换之前发出、切换之后才回来的刷新结果作废
+let switching = false; // 正在切换语言（还没保存完）：这期间发出或回来的刷新都不要（v0.60）
+async function load() {
+  if (renaming || formOpen || switching) return;    // 正在填表时不刷新，免得把表单冲掉
+  const epoch = langEpoch;
+  try {
+    const fresh = await window.pywebview.api.get_data();
+    // 半路切换了语言，这份是旧语言的。v0.59 及以前只看 epoch：保存还没完成时回来的旧结果 epoch 对得上，
+    // 会被当真、把界面改回原来的语言（"有时候会回退"）。现在切换期间回来的一律不要。
+    if (switching || epoch !== langEpoch) return;
+    data = fresh;
+  } catch (e) {
+    toast(L("读取失败：", "Couldn't load: ") + e);
+    return;
+  }
+  if (!langApplied || (data.lang && data.lang !== LANG)) {   // 第一次加载，或者设置里的语言变了
+    LANG = data.lang || "zh"; langApplied = true; applyStatic(); renderLibrary();
+  }
+  renderTray();
+  renderHeadsetControl();
+  renderEngine();
+  renderMine();
+  renderOthers();
+  if (!prefsShown) renderPrefs();
+  if (!lib) loadLibrary();
+}
+
+// 中文 / English 直接切换：不重新打开窗口，正在填的表单收起来
+let langApplied = false;
+async function switchLanguage() {
+  if (switching) return;
+  switching = true;
+  langEpoch++;
+  LANG = LANG === "en" ? "zh" : "en";
+  try {
+    // v0.63：重画放进 try。v0.55~0.62 这里一出错（"显示"按钮让 applyStatic 报错），后面的重画和保存都没做，
+    // switching 也一直是 true：界面停在半中半英、自动刷新停了、语言按钮再点也没反应。
+    try {
+      document.querySelectorAll("[id^='mf-']").forEach((b) => { b.innerHTML = ""; });
+      formOpen = false;
+      applyStatic();
+      prefsShown = false;
+      renderPrefs(); renderLibrary(); renderTray(); renderHeadsetControl(); renderEngine();
+      mineHtml = othersHtml = null;      // 强制整块重画，不然内容"没变"的列表会留着旧语言
+      renderMine(); renderOthers();
+    } catch (e) { console.error(e); }
+    data.settings = await window.pywebview.api.update_settings({ language: LANG });
+    try { await window.pywebview.api.set_window_language(LANG); } catch (e) { /* 旧版本 pywebview 改不了标题，不影响 */ }
+  } finally {
+    langEpoch++;   // 保存之前发出的刷新也作废
+    switching = false;
+  }
+  load();        // 后台给的状态文字（"已连接，还读不到电量"之类）也换成新语言
+}
+
+async function save(changes) {
+  data.settings = await window.pywebview.api.update_settings(changes);   // 只发改了的几项，不会把别的设置（比如语言）改回旧值
+  toast(L("已保存，几秒内生效", "Saved; takes effect in a few seconds"));
+  renderMine();
+}
+
+async function toggleDevice(id, show) {
+  // 开关自己已经在动了：先改本地设置、记下列表现在的样子（不重画，免得打断动画），再保存
+  const hidden = new Set(data.settings.hidden_devices);
+  show ? hidden.delete(id) : hidden.add(id);
+  data.settings = Object.assign({}, data.settings, { hidden_devices: [...hidden] });
+  renderMine(true);
+  data.settings = await window.pywebview.api.update_settings({ hidden_devices: [...hidden] });
+  toast(L("已保存，几秒内生效", "Saved; takes effect in a few seconds"));
+}
+
+function bind() {
+  $("langBtn").addEventListener("click", switchLanguage);
+  document.querySelectorAll(".more-btn").forEach((btn) => btn.addEventListener("click", () => {
+    const box = $("more-" + btn.dataset.more);
+    box.hidden = !box.hidden;
+    btn.textContent = box.hidden ? L("详情", "Details") : L("收起", "Hide");
+  }));
+  $("taskbar").addEventListener("change", (e) => save({ taskbar_widget: e.target.checked }));
+  $("desktopCards").addEventListener("change", (e) => {
+    $("chargeAnim").disabled = !e.target.checked;          // 桌面卡片关了，充电动画开关也没意义
+    save({ desktop_widget: e.target.checked });
+  });
+  $("chargeAnim").addEventListener("change", (e) => save({ charge_animation: e.target.checked }));
+  $("autoBt").addEventListener("change", (e) => save({ auto_bluetooth: e.target.checked }));
+  $("autoHid").addEventListener("change", (e) => save({ auto_hid_standard: e.target.checked }));
+  $("autoFam").addEventListener("change", (e) => {
+    $("autoChip").disabled = !e.target.checked;
+    $("expandedEngine").disabled = !e.target.checked;
+    save({ auto_families: e.target.checked });
+  });
+  $("expandedEngine").addEventListener("change", (e) => save({ expanded_engine: e.target.checked }));
+  $("autoChip").addEventListener("change", (e) => save({ auto_chip: e.target.checked }));
+  $("webDrivers").addEventListener("change", async (e) => { await save({ web_driver_links: e.target.checked }); load(); });
+  $("refreshNow").addEventListener("click", async () => {
+    const ok = await window.pywebview.api.tray_command("refresh");
+    toast(ok ? L("正在读取，几秒后更新", "Reading; updates in a few seconds") : L("托盘程序没有运行", "The tray app isn't running"));
+    setTimeout(load, 4000);
+  });
+  $("quitTray").addEventListener("click", async () => {
+    if (!confirm(L("退出后台程序？任务栏上的电量也会消失。", "Quit the background app? The taskbar readout will go away too."))) return;
+    await window.pywebview.api.tray_command("quit");
+    toast(L("正在退出…", "Quitting…"));
+    // 每秒看一次退了没有（v0.56）：以前只在 3 秒后看一次，没退也不说
+    for (let i = 0; i < 10; i++) {
+      await new Promise((ok) => setTimeout(ok, 1000));
+      if (!(await window.pywebview.api.tray_running())) { toast(L("已退出", "Quit")); load(); return; }
+    }
+    if (confirm(L("托盘程序 10 秒内没有退出。要强制结束它吗？（只结束这个程序，不影响别的）",
+                  "The tray app didn't quit within 10 seconds. Force it to close? (Only this app is closed.)"))) {
+      const ok = await window.pywebview.api.force_quit_tray();
+      toast(ok ? L("已强制结束", "Closed") : L("没能结束，可以在任务管理器里结束 pythonw.exe 或 BatterySenti.exe",
+                                                "Couldn't close it; end pythonw.exe or BatterySenti.exe in Task Manager"));
+    }
+    load();
+  });
+  $("diag").addEventListener("click", async () => {
+    try {
+      const r = await window.pywebview.api.diagnostics();
+      toast(r.copied ? L("已复制，可以直接粘贴发送", "Copied; paste it to the developer") : L("已保存到 logs\\diagnostics.txt", "Saved to logs\\diagnostics.txt"));
+    } catch (err) { toast(L("生成失败：", "Couldn't create it: ") + err); }
+  });
+  $("fingerprints").addEventListener("click", async () => {
+    $("fingerprints").disabled = true;
+    try {
+      const r = await window.pywebview.api.export_fingerprints();
+      toast(r.ok ? L("已保存到 logs\\device_fingerprints.json", "Saved to logs\\device_fingerprints.json") : r.message);
+    } finally { $("fingerprints").disabled = false; }
+  });
+  $("openLogs").addEventListener("click", () => window.pywebview.api.open_logs());
+  // 清除所有数据：点两次才执行（第一次变成"再点一次确认"，5 秒内不点就恢复）
+  let clearArmed = null;
+  $("clearData").addEventListener("click", async () => {
+    const btn = $("clearData");
+    if (!clearArmed) {
+      btn.textContent = L("再点一次确认", "Click again to confirm");
+      clearArmed = setTimeout(() => { clearArmed = null; btn.textContent = L("清除", "Clear"); }, 5000);
+      return;
+    }
+    clearTimeout(clearArmed); clearArmed = null;
+    btn.disabled = true;
+    toast(L("正在清除，窗口会关闭", "Clearing; this window will close"));
+    try { await window.pywebview.api.clear_all_data(); }
+    catch (err) { btn.disabled = false; btn.textContent = L("清除", "Clear"); toast(L("清除失败：", "Couldn't clear: ") + err); }
+  });
+  $("shortcut").addEventListener("click", async () => {
+    const r = await window.pywebview.api.make_shortcuts();
+    toast(r.message);
+  });
+  $("low").addEventListener("change", async (e) => {
+    await save({ low_battery_percent: Number(e.target.value) });
+    e.target.value = data.settings.low_battery_percent;   // 显示限制后的实际值
+  });
+  $("poll").addEventListener("change", (e) => save({ poll_seconds: Number(e.target.value) }));
+  $("autostart").addEventListener("change", async (e) => {
+    try {
+      e.target.checked = await window.pywebview.api.set_autostart(e.target.checked);
+      toast(e.target.checked ? L("已设置开机自动启动", "Will start with Windows") : L("已取消开机自动启动", "Won't start with Windows"));
+    } catch (err) { toast(L("设置失败：", "Couldn't change it: ") + err); }
+  });
+  $("rescan").addEventListener("click", async () => { await load(); toast(L("已重新扫描", "Scanned again")); });
+  $("libRepo").addEventListener("change", async (e) => {
+    await save({ library_repo: e.target.value.trim() });
+    e.target.value = data.settings.library_repo;
+  });
+  $("libUpdate").addEventListener("click", async () => {
+    $("libUpdate").disabled = true;
+    toast(L("正在检查…", "Checking…"));
+    try {
+      const r = await window.pywebview.api.library_update();
+      lib = r.info; renderLibrary(); toast(r.message);
+    } finally { $("libUpdate").disabled = false; }
+  });
+  $("startTray").addEventListener("click", async () => {
+    await window.pywebview.api.start_tray();
+    toast(L("正在启动托盘程序…", "Starting the tray app…"));
+    setTimeout(load, 3000);
+  });
+}
+
+window.addEventListener("pywebviewready", () => {
+  try { TerrainContours.mount($("contours"), { seed: 1017, opacity: .08 }); } catch (e) { /* 只是背景 */ }
+  bind();
+  load();
+  setInterval(load, 5000);   // 每 5 秒更新一次电量和插拔状态
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# 打包输出和缓存
+build/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/
+library_cache/
+
+# 原始抓包和抓包汇总可能有键盘输入、序列号，不要提交（只提交裁剪过的 .extracted.csv）
+*.pcapng
+*.pcap
+*.summary.txt
+
+# 开发记录和旧版本的历史文件
+DEVLOG.md
+README_V18_HISTORY.md
+CREDITS_V18_HISTORY.md
+COMPATIBILITY_V19.md
+REWRITE_PLAN.md
+VALIDATION.md
+BUILD_RECORD.json
+
+# 个人的 Claude Code 说明，不提交
+CLAUDE.local.md

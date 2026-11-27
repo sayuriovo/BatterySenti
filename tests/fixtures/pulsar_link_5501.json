@@ -1,0 +1,99 @@
+{
+  "source": "User-exported HID descriptors; Pulsar JINGGG mouse on Link 8K receiver, 2026-11-20. No battery replies captured.",
+  "collections": [
+    {
+      "vid": "3710",
+      "pid": "5501",
+      "product": "Pulsar Link 8K Dongle",
+      "interface": 1,
+      "usage_page": "FF05",
+      "usage": "0000",
+      "descriptor_sha256": "beb72ac415f7e0599680141c6ccb4a3b0c614194f1f608eb7134820b5539f986",
+      "descriptor_hex": "0605ff0900a10185100900150026ff00750895078102c0",
+      "reports": {
+        "input:10": 7
+      },
+      "standard_battery": [],
+      "status": "仅检查描述符；未发送读取命令"
+    },
+    {
+      "vid": "3710",
+      "pid": "5501",
+      "product": "Pulsar Link 8K Dongle",
+      "interface": 1,
+      "usage_page": "FF03",
+      "usage": "0000",
+      "descriptor_sha256": "d3d6a36796da3fdb1e64a291cea4753576088a69c8b4600946aa1b578be7f857",
+      "descriptor_hex": "0603ff0900a10185020900150026ff00750895078102c0",
+      "reports": {
+        "input:02": 7
+      },
+      "standard_battery": [],
+      "status": "仅检查描述符；未发送读取命令"
+    },
+    {
+      "vid": "3710",
+      "pid": "5501",
+      "product": "Pulsar Link 8K Dongle",
+      "interface": 1,
+      "usage_page": "000C",
+      "usage": "0001",
+      "descriptor_sha256": "87c2812345d1c023b431a4050b046544a7b76bc9ec9672fee626e71421067fe4",
+      "descriptor_hex": "050c0901a101850519002a3c021500263c02751095018100c0",
+      "reports": {
+        "input:05": 2
+      },
+      "standard_battery": [],
+      "status": "仅检查描述符；未发送读取命令"
+    },
+    {
+      "vid": "3710",
+      "pid": "5501",
+      "product": "Pulsar Link 8K Dongle",
+      "interface": 1,
+      "usage_page": "0001",
+      "usage": "0080",
+      "status": "系统输入集合：未打开设备"
+    },
+    {
+      "vid": "3710",
+      "pid": "5501",
+      "product": "Pulsar Link 8K Dongle",
+      "interface": 2,
+      "usage_page": "0001",
+      "usage": "0006",
+      "status": "系统输入集合：未打开设备"
+    },
+    {
+      "vid": "3710",
+      "pid": "5501",
+      "product": "Pulsar Link 8K Dongle",
+      "interface": 1,
+      "usage_page": "FF02",
+      "usage": "0002",
+      "descriptor_sha256": "68745b7c995159a6f4b117a9737c0e220dfca0977e415506f0fcc2cf3dfec947",
+      "descriptor_hex": "0602ff0902a10185080902150026ff007508951081000902150026ff00750895109100c0",
+      "reports": {
+        "input:08": 16,
+        "output:08": 16
+      },
+      "standard_battery": [],
+      "status": "仅检查描述符；未发送读取命令"
+    },
+    {
+      "vid": "3710",
+      "pid": "5501",
+      "product": "Pulsar Link 8K Dongle",
+      "interface": 1,
+      "usage_page": "FF04",
+      "usage": "0002",
+      "descriptor_sha256": "3c311f5d483bac8225f425d5d7ebfbee3a5a130f5370235b69670a7733a2cbb8",
+      "descriptor_hex": "0604ff0902a10185060902150026ff0075089507b102c0",
+      "reports": {
+        "feature:06": 7
+      },
+      "standard_battery": [],
+      "status": "仅检查描述符；未发送读取命令"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+7a97a1ff0aefa895386077093b23a714df549a08fad3b1b9c37ccf2100a27026
+BatteryHub 1.1.0，官方发布，未修改。
+下载：https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/releases/download/v1.1.0/BatteryHub-1.1.0-portable.zip
+源代码：https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/v1.1.0
+许可证：GPL-3.0（见 LICENSE.txt）
+附带源码：BatteryHub-1.1.0-source.zip（作者 v1.1.0 标签，提交 7cc44f2b2c63341e2b478463c7467759837a74a9，git archive 生成，未修改）

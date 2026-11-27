@@ -1,0 +1,204 @@
+{
+  "_说明": "设备白名单 + 电量读取报文（协议）。用户的选择（隐藏哪些设备、提醒阈值等）在 settings.json，由设置窗口修改。",
+  "devices": [
+    {
+      "id": "razer_blackshark_v3_pro",
+      "name": "Razer BlackShark V3 Pro",
+      "kind": "headset",
+      "vid": "1532",
+      "pid": "0577",
+      "interface": 5,
+      "collections": [
+        {
+          "usage_page": "FF14",
+          "usage": "0001"
+        },
+        {
+          "usage_page": "FF13",
+          "usage": "0001"
+        }
+      ],
+      "battery_read": {
+        "_说明": "见 protocol/razer_blackshark_v3_pro.md",
+        "sources": [
+          {
+            "type": "capture",
+            "capture": "captures/razer_blackshark_v3_pro/20261119_synapse_19pct.pcapng",
+            "request_frame": 7999,
+            "response_frame": 8005
+          },
+          {
+            "type": "capture",
+            "capture": "captures/razer_blackshark_v3_pro/20261119_synapse_19pct.pcapng",
+            "request_frame": 8267,
+            "response_frame": 8273
+          },
+          {
+            "type": "capture",
+            "capture": "captures/razer_blackshark_v3_pro/20261119_synapse_19pct.pcapng",
+            "request_frame": 9257,
+            "response_frame": 9263
+          }
+        ],
+        "request": {
+          "method": "output",
+          "report_id": 2,
+          "hex": "0200600000000400008021000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c700"
+        },
+        "response": {
+          "method": "input",
+          "report_id": 2,
+          "length": 64,
+          "timeout_ms": 1000,
+          "match_prefix": "020260000000050000802101",
+          "battery_offset": 13,
+          "battery_scale": "percent"
+        }
+      }
+    },
+    {
+      "id": "vaxee_8k_receiver",
+      "name": "VAXEE NP-01S V3 鼠标",
+      "kind": "mouse",
+      "vid": "3057",
+      "pid": "2002",
+      "interface": 1,
+      "collections": [
+        {
+          "usage_page": "FF05",
+          "usage": "0001"
+        },
+        {
+          "usage_page": "FF00",
+          "usage": "0001"
+        }
+      ],
+      "battery_read": {
+        "_说明": "见 protocol/vaxee_8k_receiver.md；0-20 的刻度是根据网页显示的区间推断的",
+        "sources": [
+          {
+            "type": "capture",
+            "capture": "captures/vaxee_8k_receiver/vaxee.pcapng",
+            "request_frame": 9377,
+            "response_frame": 9444
+          },
+          {
+            "type": "capture",
+            "capture": "captures/vaxee_8k_receiver/vaxeecharging.pcapng",
+            "request_frame": 17819,
+            "response_frame": 17842
+          }
+        ],
+        "request": {
+          "method": "feature",
+          "report_id": 14,
+          "hex": "0ea50b01010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "response": {
+          "method": "feature",
+          "report_id": 14,
+          "length": 64,
+          "delay_ms": 100,
+          "match_prefix": "0ea50b0101",
+          "battery_offset": 5,
+          "battery_scale": "max:20"
+        },
+        "charging_read": {
+          "_说明": "命令 10 = 充电状态：未充电回 00，充电中回 01（两次抓包对比，见 protocol/vaxee_8k_receiver.md）",
+          "sources": [
+            {
+              "type": "capture",
+              "capture": "captures/vaxee_8k_receiver/vaxee.pcapng",
+              "request_frame": 9445,
+              "response_frame": 9520
+            },
+            {
+              "type": "capture",
+              "capture": "captures/vaxee_8k_receiver/vaxeecharging.pcapng",
+              "request_frame": 17844,
+              "response_frame": 17868
+            }
+          ],
+          "request": {
+            "method": "feature",
+            "report_id": 14,
+            "hex": "0ea51001010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "response": {
+            "method": "feature",
+            "report_id": 14,
+            "length": 64,
+            "delay_ms": 100,
+            "match_prefix": "0ea51001",
+            "offset": 5,
+            "values": [
+              "01"
+            ]
+          }
+        }
+      },
+      "name_en": "VAXEE NP-01S V3 mouse"
+    },
+    {
+      "id": "compx_8k_dongle",
+      "name": "ATK 系鼠标 (Compx 8k dongle-L)",
+      "kind": "mouse",
+      "vid": "373B",
+      "pid": "1278",
+      "interface": 1,
+      "collections": [
+        {
+          "usage_page": "FF02",
+          "usage": "0002"
+        },
+        {
+          "usage_page": "FF04",
+          "usage": "0002"
+        },
+        {
+          "usage_page": "FF06",
+          "usage": "0002"
+        },
+        {
+          "usage_page": "FF03",
+          "usage": "0000"
+        },
+        {
+          "usage_page": "FF05",
+          "usage": "0000"
+        }
+      ],
+      "battery_read": {
+        "_说明": "见 protocol/compx_8k_dongle.md",
+        "sources": [
+          {
+            "type": "capture",
+            "capture": "captures/compx_8k_dongle/atk.pcapng",
+            "request_frame": 30648,
+            "response_frame": 30655
+          },
+          {
+            "type": "reference",
+            "url": "https://lib.rs/crates/libatk-rs",
+            "note": "ATK 协议库：Report ID 8、16 字节命令的结构和抓包一致；只参考思路，没有复制代码"
+          }
+        ],
+        "request": {
+          "method": "output",
+          "report_id": 8,
+          "hex": "0804000000000000000000000000000049"
+        },
+        "response": {
+          "method": "input",
+          "report_id": 8,
+          "length": 17,
+          "timeout_ms": 1000,
+          "match_prefix": "080400000002",
+          "battery_offset": 6,
+          "battery_scale": "percent"
+        }
+      },
+      "name_en": "ATK mouse (Compx 8k dongle-L)"
+    }
+  ]
+}

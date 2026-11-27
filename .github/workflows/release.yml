@@ -1,0 +1,73 @@
+# 在 GitHub 的 Windows 机器上打包安装包（v0.69 起不再做便携版）。
+# - 推送 v 开头的标签（例如 v0.72；在 GitHub 网页上新建 Release 时填新标签也一样）：打包并发布到 Releases。
+# - 在 Actions 页面手动运行（workflow_dispatch）：只打包，文件在这次运行的 Artifacts 里下载。
+name: Build BatterySenti
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"               # 脚本会打印中文；GitHub 的 Windows 机器默认控制台编码是 cp1252
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller==6.22.3 -r requirements.txt
+
+      - name: List installed package versions
+        run: python -m pip freeze          # 每次打包实际装了哪些版本（含间接依赖）都记在日志里，出问题时对照
+
+      - name: Get the official BatteryHub
+        run: python tools/get_batteryhub.py
+
+      - name: Build the program
+        run: |
+          python -m PyInstaller --noconfirm --clean BatteryTray.spec
+          if (-not (Test-Path batteryhub\BatteryHub.exe)) { throw "BatteryHub.exe is missing" }
+          Copy-Item -Recurse batteryhub dist\BatterySenti\batteryhub
+
+      - name: Version
+        id: ver
+        run: echo "ver=$(python tools/print_version.py)" >> $env:GITHUB_OUTPUT
+
+      - name: Installer
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc /Q "/DAppVersion=${{ steps.ver.outputs.ver }}" installer\BatterySenti.iss
+          if (-not (Test-Path "dist\BatterySenti-Setup-${{ steps.ver.outputs.ver }}.exe")) { throw "The installer was not made" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BatterySenti-${{ steps.ver.outputs.ver }}
+          path: dist/BatterySenti-Setup-*.exe
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/BatterySenti-Setup-*.exe
+          body: |
+            Download **BatterySenti-Setup-${{ steps.ver.outputs.ver }}.exe** below and double-click it. Windows 11, 64-bit; no Python needed.
+            The app isn't code-signed yet: if Windows shows "Windows protected your PC", click "More info" → "Run anyway".
+            See the [README](https://github.com/${{ github.repository }}#readme) for details.
+
+            下载下面的 **BatterySenti-Setup-${{ steps.ver.outputs.ver }}.exe**，双击安装。支持 64 位 Windows 11，不需要装 Python。
+            程序还没有代码签名：如果 Windows 弹出“Windows 已保护你的电脑”，点“更多信息”→“仍要运行”。
+            详细说明见 [中文 README](https://github.com/${{ github.repository }}/blob/main/README.zh-CN.md)。
