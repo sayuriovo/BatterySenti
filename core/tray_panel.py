@@ -37,6 +37,7 @@ HEADER_H, GAP, DIVIDER_H, FOOTER_H = 66, 8, 24, 44
 PANEL_BG = (230, 229, 227)       # terrain 的 --tu-gray
 INK, INK2, PAPER = (25, 25, 25), (94, 94, 94), (255, 255, 255)
 ACCENT = dw.ACCENT
+LINE = tuple(round(b + (25 - b) * 41 / 255) for b in PANEL_BG) + (255,)   # 底部分隔线
 CUT = 10
 LABEL_FONTS = ("bahnschrift.ttf", "seguisb.ttf", "segoeui.ttf", "DejaVuSans.ttf")
 TITLE_FONTS = ("bahnschrift.ttf", "seguisb.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans.ttf")
@@ -170,7 +171,9 @@ def render_chrome(layout, rows, pinned_count):
         text = tr("没有检测到设备", "No devices found")
         d.text((s(PAD), s(HEADER_H) + s(8)), text, font=_label_font(text, s(13)), fill=INK2)
     fy = layout.footer_y
-    d.line([s(PAD), fy, layout.w - s(PAD), fy], fill=(25, 25, 25, 41), width=max(1, s(1)))
+    # 分隔线用不透明的颜色（墨色 16% 叠在底板上算好的）。ImageDraw 在 RGBA 图上是直接替换像素，不会混合：
+    # v1.02 第一次发布时这里用了半透明的 (25, 25, 25, 41)，这条线就变成半透明的，能透出桌面壁纸。
+    d.line([s(PAD), fy, layout.w - s(PAD), fy], fill=LINE, width=max(1, s(1)))
     foot = tr(f"任务栏上 {pinned_count} 台  │  点卡片放进 / 拿出任务栏  │  Esc 收起",
               f"{pinned_count} on taskbar  │  Click a card to add / remove  │  Esc to close")
     d.text((s(PAD), fy + s(12)), foot, font=_label_font(foot, s(11.5)), fill=INK2)

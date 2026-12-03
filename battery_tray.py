@@ -54,7 +54,7 @@ def report_crash(exc):
 try:
     from core.config import load_devices
     from core.icon import make_icon
-    from core.i18n import LEVELS, LOW_LEVELS, bi, lang, level_text, loc, set_language, tr
+    from core.i18n import LEVELS, LOW_LEVELS, bi, lang, level_text, loc, name_en, set_language, tr
     from core.settings import load_settings, settings_mtime, take_command, write_pid, write_state
     from core.taskbar_widget import TaskbarWidget, enable_dpi_awareness
     from core.desktop_widget import DesktopWidget
@@ -693,7 +693,7 @@ class Monitor:
 
     def name(self, dev):
         """显示用的名字：用户在设置窗口改过名字就用改过的。"""
-        return self.settings["names"].get(dev["id"]) or tr(dev["name"], dev.get("name_en") or dev["name"])
+        return self.settings["names"].get(dev["id"]) or builtin_name(dev)
 
     def check_low(self, dev, st):
         pct = st["pct"]
@@ -857,7 +857,7 @@ class Monitor:
         rows = []
         for dev in self.devices:
             st = self.state[dev["id"]]
-            rows.append({"id": dev["id"], "name": tr(dev["name"], dev.get("name_en") or dev["name"]), "chip": bool(dev.get("chip")),
+            rows.append({"id": dev["id"], "name": dev["name"] if dev["source"] in BUILTIN_NAME_SOURCES else builtin_name(dev), "chip": bool(dev.get("chip")),
                          "kind": dev.get("kind", "mouse"),
                          "source": dev["source"], "origin": dev.get("origin", ""),
                          "driver": dev.get("driver", ""), "via": dev.get("via", ""),
@@ -1066,6 +1066,17 @@ def widget_test():
 
 CHARGING_POLL = 60         # 有设备在充电时，每 60 秒单独读一次这些设备（v0.53 是 15 秒，v0.54 用户改成和 BatteryHub 一样一分钟一次）
 GUESS_TIMEOUT = 600        # 按电量上升推断的"可能在充电"：10 分钟没再涨就取消
+
+# 名字写在程序里的来源（品牌协议、BatteryHub、HID 标准电量）：英文界面里把名字里的中文词换成英文（v1.02）。
+# 蓝牙名字来自 Windows，手动估算和学到的设备名字是用户自己起的，这些都不换。
+BUILTIN_NAME_SOURCES = ("family", "extra", "engine", "hid")
+
+
+def builtin_name(dev):
+    """设备的显示名（没算用户改名）：devices.json 有 name_en 就用；程序里写的中文名在英文界面里换成英文。"""
+    en = dev.get("name_en") or (name_en(dev["name"]) if dev.get("source") in BUILTIN_NAME_SOURCES else dev["name"])
+    return tr(dev["name"], en)
+
 
 SOURCE_NAMES = {"community": "共享适配", "protocol": "抓包配置", "bluetooth": "蓝牙", "hid": "HID 标准电量", "family": "品牌协议", "extra": "品牌协议", "engine": "BatteryHub", "manual": "手动估算", "learned": "抓包学习"}
 

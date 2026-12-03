@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core.config import DENY_LIST, PROJECT_ROOT, load_devices  # noqa: E402
 from core.paths import APP_DIR, DISPLAY_NAME, FROZEN, LOG_DIR, OLD_DISPLAY_NAMES, launch  # noqa: E402
-from core.i18n import lang as current_lang, set_language, tr  # noqa: E402
+from core.i18n import lang as current_lang, name_en, set_language, tr  # noqa: E402
 from core.settings import (get_autostart, load_settings, read_state,  # noqa: E402
                            save_settings, send_command, set_autostart)
 
@@ -167,7 +167,9 @@ class Api:
                     or st.get("origin") in ("community", "learned"):
                 vidpid = f"{st['vid']}:{st['pid']}" if st.get("vid") else ""
                 my_devices.append({
-                    "id": st["id"], "name": st["name"], "kind": st.get("kind", "device"),
+                    "id": st["id"], "kind": st.get("kind", "device"),
+                    # 托盘程序存的是写状态那一刻的语言；品牌协议等程序里写的名字按设置窗口现在的语言再换一次（v1.02）
+                    "name": tr(st["name"], name_en(st["name"])) if st.get("source") in ("family", "extra", "engine", "hid") else st["name"],
                     "source": st["origin"] if st.get("origin") in ("community", "learned") else st["source"],
                     "chip": bool(st.get("chip")), "vidpid": vidpid, "ready": True, "problem": None,
                     "present": bool(st.get("present")), "pct": st.get("pct"),

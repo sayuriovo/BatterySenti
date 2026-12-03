@@ -4,6 +4,7 @@
 日志、check.bat 报告、诊断信息是给开发者看的，保持中文。
 """
 
+import re
 import sys
 
 _lang = "zh"
@@ -48,6 +49,26 @@ def loc(text):
     if isinstance(text, dict) and "zh" in text and "en" in text:
         return text["en"] if _lang == "en" else text["zh"]
     return text
+
+
+# 内置设备名里的中文词 → 英文（v1.02）。品牌模块里的名字多数只写了中文（“ZOWIE DW 系列”“Pulsar 鼠标（有线）”），
+# 英文界面里换成英文；换完还剩中文就保留原名，免得出现半中半英。
+_NAME_WORDS = (("无线鼠标", "wireless mouse"), ("无线接收器", "wireless receiver"), ("无线设备", "wireless device"),
+               ("有线", "wired"), ("接收器", "receiver"), ("鼠标", "mouse"), ("键盘", "keyboard"), ("耳机", "headset"),
+               ("手柄", "controller"), ("系列", "series"), ("第二代", "2nd gen"), ("设备", "device"))
+
+
+def name_en(name):
+    """内置设备名的英文版：ZOWIE DW 系列 → ZOWIE DW series，Pulsar 鼠标（有线） → Pulsar mouse (wired)。"""
+    text = str(name)
+    if not re.search(r"[\u4e00-\u9fff]", text):
+        return text
+    for zh, en in _NAME_WORDS:
+        text = re.sub(r"(?<=[A-Za-z0-9.+\-)])\s*" + zh, " " + en, text)   # 前面是英文：中间补空格
+        text = text.replace(zh, en)
+    text = re.sub(r"\s*（\s*", " (", text).replace("）", ")")
+    text = re.sub(r"\s+", " ", text).strip()
+    return name if re.search(r"[\u4e00-\u9fff]", text) else text
 
 
 # BatteryHub 报的电量档位（它的英文名）→ 显示文字

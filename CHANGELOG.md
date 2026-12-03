@@ -12,6 +12,8 @@
 - **Add a device yourself**: a step-by-step guide above "Other connected devices" with three ways: estimate from battery life, capture it yourself with Wireshark (your progress is remembered), or let an AI walk you through it. "Save the AI guide" asks where to save the guide file and the `battery-adapt` skill ZIP.
 - **battery-adapt skill** for Claude Code / claude.ai in `.claude/skills/battery-adapt/`.
 - Fixed: the busy cursor kept spinning while the panel was open.
+- Fixed: a thin see-through line at the bottom of the battery panel.
+- Fixed: built-in device names such as "ZOWIE DW 系列" now show in English in the English interface.
 
 ## v1.01 (2026-11-27)
 
@@ -32,6 +34,8 @@
 - **自己适配设备**：“检测到的其他设备”上面加了分步引导，有三种办法：按续航估算、自己用 Wireshark 抓包适配（做到哪一步会记住）、让 AI 带你做。“保存 AI 向导”会先让你选保存位置，再放入说明文件和 `battery-adapt` skill 的 ZIP。
 - 新增给 Claude Code / claude.ai 用的 **battery-adapt skill**，在 `.claude/skills/battery-adapt/`。
 - 修复：打开面板时鼠标光标一直转圈。
+- 修复：电量面板底部有一条透明的细缝，能看到桌面。
+- 修复：英文界面里内置的设备名（比如“ZOWIE DW 系列”）现在显示英文。
 
 ## v1.01（2026-11-27）
 
