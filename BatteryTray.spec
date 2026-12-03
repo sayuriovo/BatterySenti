@@ -28,6 +28,10 @@ if _lic_missing:
     raise SystemExit("这些库没找到许可证文件，先补上再打包：" + ", ".join(_lic_missing))
 for f in _lic_files:
     datas.append((str(f), str(Path("licenses") / f.parent.relative_to(_lic_root))))
+# 设置窗口"从官方驱动学"里的"保存 AI 向导"：battery-adapt skill 的 ZIP 和单文件说明（tools/pack_skill.py）
+from tools.pack_skill import write_guide
+for f in write_guide(ROOT / "build" / "ai-guide"):
+    datas.append((str(f), "ai-guide"))
 
 
 a = Analysis(

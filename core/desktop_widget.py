@@ -344,6 +344,13 @@ class DesktopWidget(TaskbarWidget):
         self.animator = ChargeAnimator()
         self._timer = 0
         self._frame_no = 0
+        self.suspended = False      # 托盘面板打开着：卡片“飞进”面板里了，桌面上先藏起来（v1.02）
+
+    def suspend(self, on):
+        """托盘面板打开 / 收起时调用（任何线程都可以）。"""
+        self.suspended = bool(on)
+        self._last = None
+        self.refresh()
 
     def _create(self):
         desktop = user32.FindWindowW("Progman", None)
@@ -400,7 +407,7 @@ class DesktopWidget(TaskbarWidget):
             user32.SetWindowPos(self.hwnd, HWND_BOTTOM, 0, 0, 0, 0, 0x0001 | 0x0002 | SWP_NOACTIVATE)
             return True
         self._last = key
-        if not items:
+        if not items or self.suspended:
             user32.ShowWindow(self.hwnd, 0)
             return True
         img = render_cards(items, scale, dark, anim=anim, flow=flow, variants=self.animator.variants(items))

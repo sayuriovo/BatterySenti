@@ -33,6 +33,7 @@ BatteryHub 是 GPL-3.0，分发它的程序要同时提供对应源码，所以�
 | USB-IF《HID Usage Tables》 | Battery Strength（页 0x06、用途 0x20） | `core/hid_standard.py` |
 | [USBPcap 抓包格式说明](https://desowin.org/usbpcap/captureformat.html)、pcapng 格式草案 | 自己读 .pcapng / .pcap 文件 | `core/capture_parse.py`（“从官方驱动学”） |
 | 各厂商官网的驱动页 | 官方网页驱动地址，每条写了在哪里核实的 | `core/web_drivers.py` |
+| s0ng1v/Octans（GPL-3.0） | 只参考了交互思路：从托盘图标弹出面板、选哪些设备显示在托盘旁边、有几种样子可选（包括电量环和刻度表）。没有用它的代码、名字、logo 和图片；这里的面板、图标和动画都是按 terrain-ui 风格自己画的 | `core/tray_panel.py`、`core/taskbar_widget.py` |
 | Microsoft《Segoe Fluent Icons font》文档 | 图标字符编码（耳机、鼠标等） | 任务栏电量条、桌面卡片 |
 
 ## 各模块的协议资料

@@ -116,7 +116,7 @@ class TrayShowsEstimate(unittest.TestCase):
         self.assertIn("可能不准", st["note"]["zh"])
         self.assertIn("May be off", st["note"]["en"])
         # 任务栏、桌面卡片、托盘菜单不标"估算"（只在设置时提示可能不准）
-        self.assertEqual(m.widget_items(), [("mouse", 100, False, False, None)])
+        self.assertEqual(m.widget_items(), [("mouse", 100, False, False, None, "plain")])   # v1.02 多了图标样子
         self.assertEqual(m.desktop_items()[0][1:3], ("My mouse", 100))
         self.assertEqual(m.line(m.devices[0]), "My mouse：100%")
 

@@ -6,6 +6,7 @@ __pycache__/
 .pytest_cache/
 logs/
 library_cache/
+learned/
 
 # 原始抓包和抓包汇总可能有键盘输入、序列号，不要提交（只提交裁剪过的 .extracted.csv）
 *.pcapng

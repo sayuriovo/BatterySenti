@@ -313,6 +313,12 @@ class Api:
         from core import web_drivers
         return web_drivers.open_driver(key)
 
+    def open_wireshark_site(self):
+        """适配引导第 1 步：用默认浏览器打开 Wireshark 官网下载页。网址写死，页面传不进别的地址。"""
+        import webbrowser
+        webbrowser.open("https://www.wireshark.org/download.html")
+        return True
+
     def tray_running(self):
         return _mutex_exists(TRAY_MUTEX)
 
@@ -379,6 +385,38 @@ class Api:
         send_command("refresh")
         return True
 
+    def save_ai_guide(self):
+        """"让 AI 带你做"：先让用户选保存到哪个文件夹，再把 battery-adapt skill（ZIP）和单文件说明放进去，然后打开那个文件夹。
+        只写文件，不和设备通信，不联网。用户取消选择时什么都不写。"""
+        import shutil
+        downloads = Path.home() / "Downloads"
+        dest = self._pick_folder(downloads if downloads.is_dir() else Path.home())
+        if not dest:
+            return {"ok": False, "cancelled": True}
+        dest = Path(dest)
+        try:
+            if FROZEN:
+                dest.mkdir(parents=True, exist_ok=True)
+                for f in (PROJECT_ROOT / "ai-guide").iterdir():
+                    shutil.copy2(f, dest / f.name)
+            else:
+                from tools.pack_skill import write_guide
+                write_guide(dest)
+        except OSError as e:
+            return {"ok": False, "message": str(e)}
+        if sys.platform == "win32":
+            os.startfile(str(dest))
+        return {"ok": True, "path": str(dest)}
+
+    def _pick_folder(self, start):
+        """弹出选文件夹的窗口，从 start 开始。取消返回空字符串。"""
+        import webview
+        kind = getattr(getattr(webview, "FileDialog", None), "FOLDER", None) or webview.FOLDER_DIALOG
+        picked = webview.windows[0].create_file_dialog(kind, directory=str(start))
+        if not picked:
+            return ""
+        return picked[0] if isinstance(picked, (list, tuple)) else str(picked)
+
     # ----- 手动估算电量（core/manual_battery.py） -----
     def manual_save(self, vidpid, name, kind, hours, pct):
         """新建或修改：读不到电量的设备，用户填续航（小时）和现在的电量。"""
@@ -422,6 +460,24 @@ class Api:
         else:
             settings["names"].pop(dev_id, None)   # 清空 = 恢复原名
         return save_settings(settings)
+
+    def bar_previews(self):
+        """显示页的样子预览（v1.02）：用托盘程序同一个函数画，和任务栏上看到的一模一样。
+        返回 {样子: {"dark": PNG 的 data URL, "light": ...}}，按 2 倍画、页面上按一半大小显示。"""
+        import base64
+        import io
+        from core.taskbar_widget import BAR_STYLES, render_strip
+        low = load_settings()["low_battery_percent"]
+        sample = [("mouse", 92, False, False, None), ("headset", 68, False, False, True), ("gamepad", min(15, low), False, True, None)]
+        out = {}
+        for style in BAR_STYLES:
+            out[style] = {}
+            for name, light in (("dark", False), ("light", True)):
+                img = render_strip([item + (style,) for item in sample], 96, 2.0, light)
+                buf = io.BytesIO()
+                img.save(buf, "PNG")
+                out[style][name] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        return out
 
     def open_logs(self):
         folder = LOG_DIR
@@ -614,7 +670,7 @@ def main():
     _set_app_id()
     html = with_font((PROJECT_ROOT / "ui" / "settings.html").read_text(encoding="utf-8"))
     set_language(load_settings()["language"])
-    webview.create_window(tr(*TITLE), html=html, js_api=Api(), width=780, height=860, min_size=(600, 560),
+    webview.create_window(tr(*TITLE), html=html, js_api=Api(), width=980, height=700, min_size=(820, 560),
                           background_color="#17181b" if _dark_mode() else "#f4f5f7")
     icon = PROJECT_ROOT / "assets" / "app.ico"
     webview.start(_apply_window_icon, (icon,), icon=str(icon) if icon.is_file() else None)

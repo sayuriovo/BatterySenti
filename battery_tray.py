@@ -58,6 +58,7 @@ try:
     from core.settings import load_settings, settings_mtime, take_command, write_pid, write_state
     from core.taskbar_widget import TaskbarWidget, enable_dpi_awareness
     from core.desktop_widget import DesktopWidget
+    from core.tray_panel import TrayPanel
 except Exception as _e:  # 依赖没装、文件缺失等
     report_crash(_e)
     sys.exit(1)
@@ -133,6 +134,7 @@ class Monitor:
         self.icon = None
         self.widget = None
         self.desktop = None
+        self.panel = None           # 左键弹出的托盘面板（v1.02，core/tray_panel.py）
         self.wake = threading.Event()
         self.stop = threading.Event()
         self.apply_settings()
@@ -714,14 +716,15 @@ class Monitor:
         items = []
         if not self.settings["taskbar_widget"]:
             return items
+        style = self.settings.get("tray_icon_style", "plain")
         for dev in self.devices:
             st = self.state[dev["id"]]
-            if self.shown(dev) and (st["pct"] is not None or st.get("display_text")):
+            if self.on_taskbar(dev) and (st["pct"] is not None or st.get("display_text")):
                 stale = bool(st.get("stale"))
                 shown_value = st["pct"] if st["pct"] is not None else st["display_text"]
                 low = st["pct"] <= self.low if st["pct"] is not None else st.get("level") in LOW_LEVELS
                 charging = ("guess" if st.get("charging_guess") else True) if st["charging"] else None
-                items.append((dev.get("kind", "mouse"), shown_value, stale, low and not stale and not charging, charging))
+                items.append((dev.get("kind", "mouse"), shown_value, stale, low and not stale and not charging, charging, style))
         return items
 
     def desktop_items(self):
@@ -732,7 +735,7 @@ class Monitor:
         out = []
         for dev in self.devices:
             st = self.state[dev["id"]]
-            if self.shown(dev) and (st["pct"] is not None or st.get("display_text")):
+            if self.on_desktop(dev):
                 stale = bool(st.get("stale"))
                 value = st["pct"] if st["pct"] is not None else st["display_text"]
                 low = st["pct"] <= self.low if st["pct"] is not None else st.get("level") in LOW_LEVELS
@@ -741,6 +744,74 @@ class Monitor:
                 out.append((dev.get("kind", "mouse"), name, value, stale,
                             low and not stale and not charging, charging))
         return out
+
+    def on_taskbar(self, dev):
+        """这台设备在不在任务栏电量条上（v1.02：在电量面板里点它切换）。"""
+        return self.shown(dev) and dev["id"] not in self.settings.get("taskbar_hidden", [])
+
+    def on_desktop(self, dev):
+        """这台设备有没有显示在桌面卡片上（v1.02：可以只从桌面卡片上拿掉，面板里还在）。"""
+        st = self.state[dev["id"]]
+        return (bool(self.settings.get("desktop_widget")) and self.shown(dev)
+                and dev["id"] not in self.settings.get("desktop_hidden", [])
+                and (st["pct"] is not None or bool(st.get("display_text"))))
+
+    def _card_item(self, dev):
+        """桌面卡片 / 面板一行要的 (类型, 名字, 电量或档位, 是否旧读数, 是否低电量, 充电状态)。"""
+        st = self.state[dev["id"]]
+        stale = bool(st.get("stale"))
+        if st["pct"] is not None:
+            value, low = st["pct"], st["pct"] <= self.low
+        elif st.get("display_text"):
+            value, low = st["display_text"], st.get("level") in LOW_LEVELS
+        else:
+            value, low = "--", False
+        charging = ("guess" if st.get("charging_guess") else True) if st["charging"] else None
+        return (dev.get("kind", "mouse"), self.name(dev), value, stale, low and not stale and not charging, charging)
+
+    def panel_rows(self):
+        """托盘面板的行（v1.02）：在桌面卡片上的设备排前面（顺序和桌面一样，飞进去不会交叉），其余的排后面。"""
+        bar = bool(self.settings.get("taskbar_widget"))
+        rows = [{"id": dev["id"], "item": self._card_item(dev), "pinned": bar and self.on_taskbar(dev),
+                 "on_desktop": self.on_desktop(dev)}
+                for dev in self.devices if self.shown(dev)]
+        return [r for r in rows if r["on_desktop"]] + [r for r in rows if not r["on_desktop"]]
+
+    def panel_action(self, action, dev_id):
+        """面板上点了什么（面板窗口线程里调用）。"""
+        if action == "pin":
+            # 点一台设备 = 把它放进 / 拿出任务栏电量条（托盘左边显示电量的那一条）
+            hidden = set(self.settings.get("taskbar_hidden", []))
+            changes = {}
+            if not self.settings.get("taskbar_widget"):    # 电量条整个关着：点了就打开，只放这一台
+                hidden = {d["id"] for d in self.devices if d["id"] != dev_id}
+                changes["taskbar_widget"] = True
+            else:
+                hidden ^= {dev_id}
+            changes["taskbar_hidden"] = sorted(hidden)
+            self.settings.update(changes)
+            try:
+                from core.settings import save_settings
+                saved = save_settings(dict(load_settings(), **changes))
+                self.settings_time = settings_mtime()      # 自己写的，不用再整个重读一遍
+                self.settings["taskbar_hidden"] = saved["taskbar_hidden"]
+            except OSError:
+                log.exception("保存任务栏设备失败")
+            self.ensure_widget()
+            if self.widget:
+                self.widget.refresh()
+            if getattr(self, "panel", None):
+                self.panel.refresh()
+        elif action == "refresh":
+            self.wake.set()
+        elif action == "settings":
+            self.open_settings()
+
+    def toggle_panel(self):
+        if self.panel and self.panel.ok:
+            self.panel.toggle()
+        else:                       # 面板窗口没起来（不是 Windows、创建失败）：和以前一样直接开设置
+            self.open_settings()
 
     def lowest(self):
         values = [self.state[d["id"]]["pct"] for d in self.devices
@@ -778,6 +849,8 @@ class Monitor:
             self.widget.refresh()
         if self.desktop:
             self.desktop.refresh()
+        if getattr(self, "panel", None):
+            self.panel.refresh()
 
     def save_state(self):
         """给设置窗口看的当前状态。"""
@@ -816,6 +889,13 @@ class Monitor:
             self.desktop = DesktopWidget(self.desktop_items, motion=lambda: self.settings.get("charge_animation", True))
             if not self.desktop.start():
                 log.warning("桌面电量卡片没有启动")
+        if self.panel is None:
+            self.panel = TrayPanel(self.panel_rows, self.panel_action, self.desktop,
+                                   animate=lambda: self.settings.get("panel_animation", True))
+            if not self.panel.start():
+                log.warning("托盘面板没有启动，左键还是打开设置")
+        elif self.panel.desktop is not self.desktop:
+            self.panel.desktop = self.desktop
 
     def loop(self, icon):
         icon.visible = True
@@ -862,8 +942,8 @@ class Monitor:
             msg = tr("检测到设备，但还没读到电量（设备可能在休眠，动一下鼠标后右键 → 立即刷新）",
                      "Devices found, but no battery reading yet (they may be asleep: move the mouse, then right-click → Refresh now)")
         else:
-            msg = tr("没有检测到支持的设备。图标在任务栏 ^ 折叠区里，左键单击可打开设置查看已插入的设备。",
-                     "No supported devices found. The icon is in the taskbar's ^ overflow; left-click it to open settings and see what's plugged in.")
+            msg = tr("没有检测到支持的设备。图标在任务栏 ^ 折叠区里，右键 → 设置… 可以查看已插入的设备。",
+                     "No supported devices found. The icon is in the taskbar's ^ overflow; right-click it → Settings… to see what's plugged in.")
         self.notify(tr("BatterySenti 已启动", "BatterySenti is running"), msg)
 
     def open_settings(self):
@@ -876,7 +956,8 @@ class Monitor:
             if self.shown(dev):
                 yield pystray.MenuItem(self.line(dev), None, enabled=False)
         yield pystray.Menu.SEPARATOR
-        yield pystray.MenuItem(tr("设置…", "Settings…"), lambda: self.open_settings(), default=True)
+        yield pystray.MenuItem(tr("电量面板", "Battery panel"), lambda: self.toggle_panel(), default=True)  # 左键 = 这一项
+        yield pystray.MenuItem(tr("设置…", "Settings…"), lambda: self.open_settings())
         yield pystray.MenuItem(tr("立即刷新", "Refresh now"), lambda: self.wake.set())
         yield pystray.MenuItem(tr("退出", "Quit"), self.quit)
 
@@ -926,6 +1007,8 @@ class Monitor:
                 self.widget.stop()
             if self.desktop:
                 self.desktop.stop()
+            if getattr(self, "panel", None):
+                self.panel.stop()
         finally:
             self.stop.set()
             self.wake.set()
@@ -987,7 +1070,7 @@ GUESS_TIMEOUT = 600        # 按电量上升推断的"可能在充电"：10 分�
 SOURCE_NAMES = {"community": "共享适配", "protocol": "抓包配置", "bluetooth": "蓝牙", "hid": "HID 标准电量", "family": "品牌协议", "extra": "品牌协议", "engine": "BatteryHub", "manual": "手动估算", "learned": "抓包学习"}
 
 
-VERSION = "v1.01"
+VERSION = "v1.02"
 
 
 def environment_ok():

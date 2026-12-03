@@ -12,9 +12,10 @@ BatterySenti is a small Windows tray app that puts the battery level of your wir
 
 - **Taskbar battery bar**: shows each device's level right next to the tray area, with a bolt while charging.
 - **Desktop cards** (off by default): one card per device in the bottom-right corner of the desktop, animated while charging. They sit on the desktop only and never cover your windows.
+- **Battery panel** (new in v1.02): left-click the tray icon to open a panel with every device. If desktop cards are showing, they fly into the panel (you can turn the animation off). Click a device in the panel to add it to the taskbar battery bar or take it off; devices on the bar show as white cards. The bar has four looks to choose from in settings: icon + percent (default, same as v1.01), pill, ring and dial; green means fine, red means below your alert level.
 - **Low-battery alerts**: a Windows notification when a device drops below your threshold.
 - **Charging status**: shown when the device reports it; otherwise "possibly charging" is inferred from a rising level.
-- **Settings window**: switch between 中文 and English at any time; rename or hide devices; set the read interval, alert level and start with Windows.
+- **Settings window**: pages on the left (Devices, Reading, Display, General, Feedback, Library); the language follows Windows and one button switches between 中文 and English; rename or hide devices, or keep a device off the desktop cards only; set the read interval, alert level and start with Windows.
 - **Picks up after a restart**: levels read in the last 30 minutes show up as soon as the app starts again.
 - **Official web driver buttons** (off by default): for brands with an official web driver, a button next to the device opens it.
 
@@ -54,18 +55,19 @@ Requirements: 64-bit Windows 11. Not tested on Windows 10 yet.
 
 The app runs in the background. Devices whose receivers are plugged in show up on their own; there is nothing to set up.
 
-- **Tray icon**: left-click opens the settings window; right-click shows each device's level. Windows 11 hides tray icons under the ^ by default; you can drag it out.
-- **Settings window**: "My devices" are the ones being read; "Other connected devices" are connected but can't be read yet. The top-right corner has Refresh now, Quit and the language switch.
+- **Tray icon**: a mouse inside a ring; the ring shows the lowest battery level among your devices (green, or red below your alert level). Left-click opens the battery panel; right-click shows each device's level plus Settings and Quit. Windows 11 hides tray icons under the ^ by default; you can drag it out.
+- **Settings window**: "My devices" are the ones being read; "Other connected devices" are connected but can't be read yet. The top-right corner has Refresh now and Quit; the language button sits next to the version at the bottom left.
 - **Closing the settings window doesn't quit the app**; the taskbar levels keep showing. To quit, click "Quit" in the top-right corner of the settings window, or right-click the tray icon.
 - **How often levels update**: every 5 minutes by default, adjustable in settings; every minute while charging. Some devices limit how often they can be asked, and the app slows down for those automatically.
 - **When a device is asleep**: a sleeping mouse's receiver doesn't answer, so the last reading and its time are shown. Move the mouse and click "Refresh now".
 
 ## If a device can't be read
 
-Find it under "Other connected devices" in the settings window and click "No battery reading?". There are two options:
+Find it under "Other connected devices" in the settings window and click "No battery reading?". There are two options. Above the device list there is also a step-by-step guide, "Battery not showing? You can add the device yourself" (new in v1.02), with three tabs: Estimate, Capture it yourself (5 steps; your progress is remembered) and Let an AI walk you through.
 
 1. **Estimate from battery life** (1 minute): enter the device's battery life and the app counts down by usage time; click "Fully charged" after charging. The number is an estimate, and drain while the PC is off isn't counted.
 2. **Learn from the official driver** (about 10 minutes, needs Wireshark): capture twice while the official driver shows the battery level (at two different levels), import the captures, and the app finds the command that reads the battery. Once learned, it reads the real level. (I'll be honest: I was too lazy to test this feature end to end. But my own devices were all added from Wireshark captures, so if something goes wrong, let me know.)
+   Want an AI to walk you through it? On the same page, click "Save the AI guide" and drag the guide file into ChatGPT, Claude or another AI. In Claude Code, the BatterySenti source folder includes it as the `battery-adapt` skill (`.claude/skills/battery-adapt/`), which can also analyze the captures and help submit the result to the shared device library.
 
 You can also:
 

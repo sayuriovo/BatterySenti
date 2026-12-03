@@ -133,7 +133,7 @@ class WidgetBolt(unittest.TestCase):
         m.settings = {"taskbar_widget": True}; m.low = 20; m.devices = [{"id": "x", "kind": "mouse"}]
         m.state = {"x": {"pct": 10, "charging": True, "charging_guess": False}}
         m.shown = lambda d: True
-        self.assertEqual(m.widget_items(), [("mouse", 10, False, False, True)])
+        self.assertEqual(m.widget_items(), [("mouse", 10, False, False, True, "plain")])   # v1.02 多了图标样子
 
 
 class DesktopCards(unittest.TestCase):

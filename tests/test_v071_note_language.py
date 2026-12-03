@@ -50,43 +50,46 @@ class NoteFollowsLanguage(unittest.TestCase):
 
 
 
-class BatteryIconColors(unittest.TestCase):
-    """托盘图标（v0.73 起是切角电池，v0.72 时是电量环）：满电绿、平时黄、低电量红、没读到不填色。"""
-    def color_near_bottom(self, pct):
-        from core.icon import battery
-        return battery(64, pct).getpixel((32, 54))[:3]     # 电池里面靠下的位置
+class TrayIconColors(unittest.TestCase):
+    """托盘图标（v1.02 起是鼠标 + 电量环，透明底）：正常绿、低电量红、没读到只有淡淡的底环。
+    环从 12 点钟方向顺时针走：右边那一点（3 点钟）在 25% 以上才有颜色，左边那一点（9 点钟）要 75% 以上。"""
+    RIGHT, LEFT, MOUSE = (52, 32), (12, 32), (32, 32)
 
-    def test_full_is_green(self):
-        r, g, b = self.color_near_bottom(100)
+    def px(self, pct, at, light=False, low=20):
+        from core.icon import tray_icon
+        return tray_icon(64, pct, low, light).getpixel(at)
+
+    def test_normal_is_green(self):
+        r, g, b, a = self.px(85, self.RIGHT)
         self.assertGreater(g, r + 40)
-
-    def test_not_full_is_yellow(self):
-        r, g, b = self.color_near_bottom(85)
-        self.assertGreater(r, 200)
-        self.assertGreater(g, 150)
-        self.assertLess(b, 100)
+        self.assertGreater(a, 200)
 
     def test_low_is_red(self):
-        r, g, b = self.color_near_bottom(15)
+        r, g, b, a = self.px(15, (35, 12))                   # 15%：只走到 12 点钟右边一点
         self.assertGreater(r, 180)
         self.assertLess(g, 120)
+        r, g, b, a = self.px(30, self.RIGHT, low=40)         # 红不红跟着提醒线走
+        self.assertGreater(r, 180)
 
-    def test_unknown_has_no_fill(self):
-        r, g, b = self.color_near_bottom(None)
-        self.assertLess(max(r, g, b) - min(r, g, b), 12)    # 只有灰色
+    def test_arc_follows_level(self):
+        self.assertLess(self.px(50, self.LEFT)[3], 120)      # 50%：左边还只是淡淡的底环
+        self.assertGreater(self.px(90, self.LEFT)[3], 200)   # 90%：左边也有颜色了
 
-    def test_level_fills_from_bottom(self):
-        from core.icon import battery
-        img = battery(64, 50)
-        self.assertGreater(img.getpixel((32, 54))[0], 200)  # 下半部分是黄色
-        top = img.getpixel((32, 22))[:3]
-        self.assertLess(max(top) - min(top), 12)             # 上半部分还是灰色
+    def test_unknown_has_no_color(self):
+        for at in (self.RIGHT, self.LEFT, self.MOUSE):
+            r, g, b, a = self.px(None, at)
+            self.assertLess(a, 120)                          # 只有淡淡的底环和鼠标
+
+    def test_mouse_follows_taskbar(self):
+        self.assertGreater(min(self.px(50, self.MOUSE)[:3]), 230)              # 深色任务栏：白鼠标
+        self.assertLess(max(self.px(50, self.MOUSE, light=True)[:3]), 40)      # 浅色任务栏：墨色鼠标
 
     def test_all_tray_sizes(self):
         from core.icon import make_icon, TRAY_SIZES
-        img = make_icon(42)
+        img = make_icon(42, light=False)
         self.assertEqual(img.size, (64, 64))
         self.assertEqual([i.size for i in img.encoderinfo["append_images"]], [(s, s) for s in TRAY_SIZES])
+        self.assertEqual(make_icon(None).size, (64, 64))     # 不给 light 也能画（不是 Windows 时当深色）
 
 
 if __name__ == "__main__":

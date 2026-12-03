@@ -34,7 +34,12 @@ DEFAULTS = {
     "auto_families": True,
     "expanded_engine": True,
     "auto_chip": True,          # 按芯片方案识别型号表里没有的鼠标（只读描述符确认后才发读电量命令）
-    "hidden_devices": [],
+    "hidden_devices": [],       # 完全隐藏：托盘、任务栏电量条、桌面卡片、面板里都不显示
+    "desktop_hidden": [],       # 只是不放在桌面卡片上（v1.02）：面板里还在“未在桌面显示”下面
+    "taskbar_hidden": [],       # 不放在任务栏电量条上的设备（v1.02）：在电量面板里点设备切换，设置里也有开关
+    "tray_icon_style": "plain", # 任务栏电量条的样子（v1.02）：plain 图标 + 百分比 / pill 胶囊进度条 / ring 数字环 / dial 刻度环
+    "panel_animation": True,    # 托盘面板的过渡动画（v1.02）：桌面卡片飞进面板；关掉直接弹出
+    "adapt_guide": {},          # 设置里“设备读不到电量？”引导的进度（v1.02）：展开没有、哪个标签、做完了哪几步
     "names": {},                # 用户给设备起的名字：设备 id → 名字
     "library_repo": "sayuriovo/battery-device-library",
     "library_enabled": [],
@@ -51,6 +56,25 @@ def _write_json(path, data):
     os.replace(tmp, path)
 
 
+def _clean_guide(value):
+    """适配引导的进度：只留认识的几项，类型不对的丢掉。"""
+    if not isinstance(value, dict):
+        return {}
+    out = {}
+    if isinstance(value.get("open"), bool):
+        out["open"] = value["open"]
+    if value.get("tab") in ("est", "diy", "ai"):
+        out["tab"] = value["tab"]
+    if isinstance(value.get("step"), int) and 0 <= value["step"] <= 4:
+        out["step"] = value["step"]
+    if isinstance(value.get("done"), list):
+        out["done"] = sorted({i for i in value["done"] if isinstance(i, int) and 0 <= i <= 4})
+    for k in ("aiPath", "aiDev"):
+        if isinstance(value.get(k), str):
+            out[k] = value[k][:400]
+    return out
+
+
 def clean(data):
     """只保留认识的设置项，并把数值限制在合理范围内。"""
     out = copy.deepcopy(DEFAULTS)   # 深拷贝：里面的列表和字典被改时不能改到默认值
@@ -58,6 +82,9 @@ def clean(data):
         if key not in data:
             continue
         value = data[key]
+        if key == "adapt_guide":
+            out[key] = _clean_guide(value)
+            continue
         if key == "manual":
             from .manual_battery import clean as clean_manual
             out[key] = clean_manual(value)
@@ -79,6 +106,8 @@ def clean(data):
         elif isinstance(default, str):
             value = str(value).strip()
             if key == "language" and value not in ("auto", "zh", "en"):
+                continue
+            if key == "tray_icon_style" and value not in ("plain", "pill", "ring", "dial"):
                 continue
             if key == "library_repo" and not re.fullmatch(r"[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+", value):
                 continue  # 仓库名格式不对，保留默认值

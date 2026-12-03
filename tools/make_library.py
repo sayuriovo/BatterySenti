@@ -4,6 +4,9 @@
     python tools\\make_library.py 输出文件夹 [设备id ...]
     例：python tools\\make_library.py library_repo vaxee_8k_receiver compx_8k_dongle
 
+    导出"从官方驱动学"保存的定义（%LOCALAPPDATA%\\BatteryTray\\learned\\，battery-adapt skill 用）：
+    python tools\\make_library.py 输出文件夹 --learned learned_3057_2002 --author GitHub用户名 [--id 新id] [--notes 说明]
+
 隐私：抓包解析文件（.extracted.csv）里可能有键盘按键、设备序列号等，
 导出时证据文件**只保留定义里引用的那几帧**（请求帧和回复帧），其他全部丢掉。
 
@@ -31,8 +34,9 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def export_device(dev, out):
-    lib_id = dev["id"]
+def export_device(dev, out, base=ROOT, lib_id=None):
+    """base：定义里 captures/... 路径的根目录（项目文件夹，或学到的定义所在的 learned 文件夹）。"""
+    lib_id = lib_id or dev["id"]
     br = json.loads(json.dumps(dev["battery_read"]))
     wanted = {}   # 本地证据文件 -> 要保留的帧号（电量和充电状态两条报文一起算）
 
@@ -42,7 +46,7 @@ def export_device(dev, out):
             if src.get("type", "capture" if "capture" in src else "reference") != "capture":
                 new_sources.append(src)
                 continue
-            pcap = ROOT / src["capture"]
+            pcap = Path(base) / src["capture"]
             frames = wanted.setdefault(pcap.with_name(pcap.stem + ".extracted.csv"), set())
             frames.add(int(src["request_frame"]))
             if src.get("response_frame") is not None:
@@ -67,6 +71,7 @@ def export_device(dev, out):
             w.writerows(rows)
         evidence.append(csv_out)
     data = {k: dev[k] for k in KEEP_KEYS if k in dev and k != "battery_read"}
+    data["id"] = lib_id
     data["battery_read"] = br
     data.setdefault("author", "")
     data.setdefault("notes", "")
@@ -94,11 +99,50 @@ def rebuild_index(out):
     return index
 
 
+def export_learned(out, raw_id, author, lib_id=None, notes=""):
+    """导出一个"从官方驱动学"保存的定义。证据同样只保留引用的帧。"""
+    from core import capture_learn
+    data = json.loads(capture_learn.LEARNED_FILE.read_text(encoding="utf-8"))
+    dev = next((d for d in data["devices"] if d.get("id") == raw_id), None)
+    if dev is None:
+        raise SystemExit(f"学到的定义里没有 {raw_id}")
+    checked = check_device(dev, base=capture_learn.LEARNED_DIR, require_capture=True)
+    if not checked["ready"]:
+        raise SystemExit(f"{raw_id} 没通过证据核对：{checked['problem']}")
+    lib_id = lib_id or raw_id
+    dev = dict(dev, author=author, notes=notes or dev.get("notes", ""))
+    for old in (out / "captures" / lib_id).glob("*.extracted.csv"):
+        old.unlink()
+    return export_device(dev, out, base=capture_learn.LEARNED_DIR, lib_id=lib_id)
+
+
+def _opt(args, name):
+    if name in args:
+        i = args.index(name)
+        if i + 1 >= len(args):
+            raise SystemExit(f"{name} 后面要写值")
+        val = args[i + 1]
+        del args[i:i + 2]
+        return val
+    return None
+
+
 def main():
-    if len(sys.argv) < 2:
+    args = sys.argv[1:]
+    learned = _opt(args, "--learned")
+    author, lib_id, notes = _opt(args, "--author"), _opt(args, "--id"), _opt(args, "--notes")
+    if not args:
         raise SystemExit(__doc__)
-    out = Path(sys.argv[1]).resolve()
-    wanted = set(sys.argv[2:])
+    out = Path(args[0]).resolve()
+    if learned:
+        if not author:
+            raise SystemExit("导出学到的定义要写 --author 你的GitHub用户名")
+        f, ev = export_learned(out, learned, author, lib_id, notes or "")
+        print(f"导出 {learned}：{f.relative_to(out)}，证据 {len(ev)} 个文件")
+        index = rebuild_index(out)
+        print(f"完成：设备库里共 {len(index['devices'])} 个设备。")
+        return
+    wanted = set(args[1:])
     data = json.loads(DEVICES_FILE.read_text(encoding="utf-8"))
     done = 0
     for dev in data["devices"]:

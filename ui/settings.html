@@ -29,14 +29,71 @@
          font: 14px/1.55 var(--tu-wide), var(--tu-cn); font-variant-numeric: tabular-nums; }
   :focus-visible { outline: 2px solid var(--tu-ink); outline-offset: 3px; }
   #contours { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-  main { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 22px 28px 56px; }
+  /* v1.02：左边竖导航 + 右边一页一页的内容 */
+  html, body { height: 100%; }
+  body { display: flex; overflow: hidden; }
+  nav { position: relative; z-index: 2; flex: none; width: 184px; display: flex; flex-direction: column;
+        background: var(--tu-panel); padding: 20px 0 14px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; padding: 0 20px 20px; font-weight: 800; font-stretch: 112%; font-size: 15px; }
+  .nav-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 11px 20px;
+              border-radius: 0; background: none; color: var(--tu-ink); font-size: 14px; font-weight: 600; font-stretch: 100%;
+              letter-spacing: 0; text-align: left; transition: background-color var(--tu-select) var(--tu-mech), color var(--tu-select) var(--tu-mech); }
+  .nav-item svg { flex: none; }
+  .nav-item:hover { background: var(--tu-gray); box-shadow: none; }
+  .nav-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tu-accent);
+                      transform: scaleY(0); transform-origin: top; transition: transform 110ms var(--tu-mech); }
+  .nav-item.on { background: var(--tu-ink); color: var(--tu-paper); }
+  .nav-item.on::before { transform: none; }
+  nav .spacer { flex: 1; }
+  .nav-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 20px 0; padding-top: 10px;
+              border-top: 1px solid var(--tu-line); }
+  #version { font-size: 11px; font-weight: 600; font-stretch: 125%; letter-spacing: .06em; color: var(--tu-ink-2); text-transform: uppercase; }
+  #langBtn { min-height: 24px; padding: 0 12px; font-size: 11px; }
+  main { position: relative; z-index: 1; flex: 1; min-width: 0; overflow-y: auto; padding: 22px 32px 56px; }
+  .page[hidden] { display: none; }
+  .page > h2:first-child { margin-top: 18px; }
+  /* 设备页的分类标签：选中的填黄 */
+  .tabs { display: flex; width: max-content; margin: 18px 0 12px; background: var(--tu-gray); }
+  .tab { min-height: 30px; padding: 0 18px; border-radius: 0; background: none; font-size: 12px; }
+  .tab:hover { background: var(--tu-panel); box-shadow: none; }
+  .tab b { margin-left: 6px; opacity: .6; }
+  .tab.on, .tab.on:hover { background: var(--tu-accent); color: var(--tu-on-accent); }
+  .tab.on b { opacity: 1; }
+  /* 每台设备显示在哪里：两个小选项，开着的是黄色（“当前”），前面一个小方块 */
+  .places { display: flex; gap: 6px; margin-top: 6px; }
+  .place { display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 0 10px 0 8px; border-radius: 0;
+           font-size: 11px; background: var(--tu-gray); color: var(--tu-ink-2); }
+  .place::before { content: ""; width: 7px; height: 7px; box-shadow: inset 0 0 0 1px currentColor; }
+  .place[aria-pressed="true"] { background: var(--tu-accent); color: var(--tu-on-accent); }
+  .place[aria-pressed="true"]::before { background: currentColor; }
+  .place:hover { box-shadow: inset 0 0 0 1px var(--tu-line); }
+  .place[aria-pressed="true"]:hover { background: var(--tu-accent); }
+  .place:disabled { opacity: .45; }
+  /* 右边的总开关下面一行小字 */
+  .sw { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 58px; flex: none; }
+  .sw small { font-size: 10px; font-weight: 600; font-stretch: 112%; letter-spacing: .04em; color: var(--tu-ink-2); white-space: nowrap; }
+  /* 显示页：托盘图标三种样子 */
+  .styles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .style-opt { position: relative; display: block; min-height: 0; padding: 14px 16px 12px 18px; border-radius: 0; text-align: left;
+               background: var(--tu-panel); color: var(--tu-ink); font-size: 14px; font-stretch: 100%; letter-spacing: 0; }
+  .style-opt:hover { box-shadow: inset 0 0 0 1px var(--tu-line); }
+  .style-opt::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tu-accent);
+                       transform: scaleY(0); transform-origin: top; transition: transform 110ms var(--tu-mech); }
+  .style-opt.on { background: var(--tu-ink); color: var(--tu-paper); }
+  .style-opt.on::before { transform: none; }
+  .style-opt .t { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .style-opt .d { font-size: 12px; font-weight: 500; color: var(--tu-ink-2); margin-top: 2px; }
+  .style-opt.on .d { color: #A6A6A3; }
+  .style-opt .ico { display: flex; align-items: center; min-height: 48px; margin-top: 10px; padding: 0 6px; width: max-content; background: #EEF0F3; }
+  .style-opt.on .ico { background: #202022; }
+  .style-opt .ico img { display: block; height: 48px; width: auto; }
+  .badge { font-size: 10px; font-weight: 600; padding: 0 6px; background: var(--tu-accent); color: var(--tu-on-accent); }
 
   /* 顶部：// 路径 + 标题，右边状态和按钮 */
   header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 8px; flex-wrap: wrap; }
   .crumb { color: var(--tu-ink-2); font-size: 11px; font-weight: 600; font-stretch: 125%; letter-spacing: .06em;
            text-transform: uppercase; margin-bottom: 6px; }
   h1 { font-size: 34px; line-height: 1.1; margin: 0; font-weight: 800; font-stretch: 112%; letter-spacing: .01em; }
-  #version { font-size: 12px; font-weight: 600; font-stretch: 125%; letter-spacing: .06em; color: var(--tu-ink-2); margin-left: 6px; }
   .pill { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 600;
           font-stretch: 125%; letter-spacing: .06em; text-transform: uppercase; }
   .dot { width: 10px; height: 10px; background: var(--tu-gray); outline: 1px solid var(--tu-line); }
@@ -168,60 +225,122 @@
   .rename { font-weight: 600; width: 220px; }
 
   /* 提示：深色条、左边一条黄，从左滑进来 */
-  #toast { position: fixed; left: 16px; bottom: 16px; z-index: 30; max-width: min(480px, calc(100vw - 32px));
+  #toast { position: fixed; left: 200px; bottom: 16px; z-index: 30; max-width: min(480px, calc(100vw - 32px));
            padding: 11px 16px; background: var(--tu-ink); color: var(--tu-paper); box-shadow: inset 4px 0 0 var(--tu-accent);
            font-size: 13px; opacity: 0; transform: translateX(-24px); pointer-events: none;
            transition: opacity 200ms var(--tu-mech), transform 200ms var(--tu-mech); }
   #toast.show { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  /* ---- 适配引导（检测到的其他设备 上面）---- */
+  .guide { margin-bottom: 6px; }
+  .guide-head { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 0; padding: 14px 18px; border-radius: 0;
+                background: none; text-align: left; font-stretch: 100%; letter-spacing: 0; font-size: 14px; }
+  .guide-head:hover { background: var(--tu-gray); box-shadow: none; }
+  .guide-head .icon { font-family: inherit; font-weight: 800; background: var(--tu-accent); color: var(--tu-on-accent); }
+  .guide-head .sub { font-weight: 500; }
+  .guide-head .chev { flex: none; font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .guide-body { padding: 0 18px 18px; }
+  .g-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+  .g-tab { position: relative; display: grid; gap: 2px; min-height: 0; padding: 12px 14px 11px 16px; border-radius: 0; text-align: left;
+           background: var(--tu-paper); box-shadow: inset 0 0 0 1px var(--tu-line); font-stretch: 100%; letter-spacing: 0; }
+  .g-tab:hover { background: var(--tu-paper); box-shadow: inset 0 0 0 1px var(--tu-ink); }
+  .g-tab::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tu-accent);
+                   transform: scaleY(0); transform-origin: top; transition: transform 110ms var(--tu-mech); }
+  .g-tab.on { background: var(--tu-ink); color: var(--tu-paper); box-shadow: none; }
+  .g-tab.on::before { transform: none; }
+  .g-tab .t { font-size: 13.5px; font-weight: 700; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .g-tab .d { font-size: 11.5px; font-weight: 500; color: var(--tu-ink-2); }
+  .g-tab.on .d { color: #A6A6A3; }
+  .g-tab .pill-rec { font-size: 10px; padding: 1px 6px; }
+  .g-tab.on .pill-rec { background: var(--tu-accent); color: var(--tu-on-accent); }
+  .g-panel { display: grid; gap: 12px; }
+  .g-lead { font-size: 13px; line-height: 1.7; }
+  .g-progress { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; color: var(--tu-ink-2); }
+  .g-progress .bar { flex: 1; max-width: 260px; margin: 0; }
+  .g-steps { display: grid; gap: 0; background: var(--tu-paper); box-shadow: inset 0 0 0 1px var(--tu-line); }
+  .g-step { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 12px 14px 12px 16px; }
+  .g-step + .g-step { border-top: 1px solid var(--tu-line); }
+  .g-step.cur { box-shadow: inset 4px 0 0 var(--tu-accent); }
+  .g-num { display: grid; place-items: center; width: 24px; height: 24px; font-size: 12px; font-weight: 700;
+           box-shadow: inset 0 0 0 1px var(--tu-ink); }
+  .g-step.done .g-num { background: var(--tu-ink); color: var(--tu-paper); }
+  .g-step.cur .g-num { background: var(--tu-accent); color: var(--tu-on-accent); }
+  .g-step .t { font-weight: 700; font-size: 13.5px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; min-height: 24px; align-content: center; }
+  .g-step .t small { font-weight: 500; font-size: 11.5px; color: var(--tu-ink-2); }
+  .g-step.done .t { color: var(--tu-ink-2); }
+  .g-step .b { display: none; margin-top: 6px; font-size: 12.5px; color: var(--tu-ink-2); line-height: 1.75; }
+  .g-step.cur .b, .g-step.peek .b { display: grid; gap: 8px; }
+  .g-step .b ol { margin: 0; padding-left: 20px; }
+  .g-step .b ol li::marker { font-weight: 700; color: var(--tu-ink); }
+  .g-step .b b { color: var(--tu-ink); }
+  .g-step .row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .g-step .t button { margin-left: auto; }
+  .g-warn { display: flex; gap: 8px; align-items: baseline; color: var(--tu-ink); }
+  .g-warn::before { content: ""; flex: none; width: 9px; height: 9px; background: var(--tu-accent); outline: 1px solid var(--tu-ink); }
+  .g-devs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .g-dev { min-height: 28px; padding: 0 12px; font-size: 11.5px; }
+  .g-dev .tag { margin-left: 6px; }
+  .g-file { font-size: 12px; padding: 8px 10px; background: var(--tu-gray); color: var(--tu-ink); word-break: break-all; }
+  .g-copy { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .g-copy code { font: 600 12px/1.4 var(--tu-wide), var(--tu-cn); padding: 5px 10px; background: var(--tu-gray); color: var(--tu-ink); }
+  .g-foot { font-size: 12px; color: var(--tu-ink-2); }
+  .flash { animation: flash 1.2s var(--tu-mech); }
+  @keyframes flash { 0%, 40% { box-shadow: inset 4px 0 0 var(--tu-accent), inset 0 0 0 2px var(--tu-accent); } 100% { box-shadow: none; } }
+  @media (max-width: 760px) { .g-tabs { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
+<nav id="nav">
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#1A1A1A"/><circle cx="32" cy="32" r="19.8" fill="none" stroke="#4A4A48" stroke-width="4.2"/><circle cx="32" cy="32" r="19.8" fill="none" stroke="#FFD21F" stroke-width="4.2" stroke-dasharray="93.3 124.4" transform="rotate(-90 32 32)"/><rect x="26.2" y="22.4" width="11.5" height="19.2" rx="5.75" fill="#fff"/><path d="M32 25v4.3" stroke="#1A1A1A" stroke-width="1.6"/></svg>BatterySenti</div>
+    <button class="nav-item" data-page="devices"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span data-en="Devices">设备</span></button>
+    <button class="nav-item" data-page="reading"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span data-en="Reading">读取</span></button>
+    <button class="nav-item" data-page="display"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="18" height="12"/><path d="M8 20h8M12 16v4"/></svg><span data-en="Display">显示</span></button>
+    <button class="nav-item" data-page="general"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><rect x="14" y="5" width="4" height="4"/><rect x="8" y="15" width="4" height="4"/></svg><span data-en="General">通用</span></button>
+    <button class="nav-item" data-page="feedback"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span data-en="Feedback">反馈</span></button>
+  <div class="spacer"></div>
+    <button class="nav-item" data-page="library"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4 1-3 14-4-1z"/></svg><span data-en="Library">设备库</span></button>
+  <div class="nav-foot"><span id="version"></span><button id="langBtn" title="切换语言 / Switch language">English</button></div>
+</nav>
 <main>
   <canvas id="contours" aria-hidden="true"></canvas>
   <header>
-    <div><div class="crumb">// BatterySenti / <span data-en="Settings">设置</span></div>
-    <h1>BatterySenti<span id="version"></span></h1></div>
+    <div><div class="crumb">// BatterySenti / <span id="crumbPage"></span></div>
+    <h1 id="pageTitle"></h1></div>
     <div class="pill"><span id="trayDot" class="dot"></span><span id="trayText">读取中…</span>
       <button id="startTray" style="display:none" data-en="Start">启动</button>
-      <button id="refreshNow" style="display:none" title="让托盘程序马上读一次电量" data-en-title="Read all devices now" data-en="Refresh now">立即刷新</button>
       <button id="quitTray" style="display:none" title="退出后台程序，任务栏电量也会消失" data-en-title="Quit the background app; the taskbar readout goes away too" data-en="Quit">退出</button>
-      <button id="langBtn" title="切换语言 / Switch language">English</button></div>
+      <button id="refreshNow" class="primary" style="display:none" title="让托盘程序马上读一次电量" data-en-title="Read all devices now" data-en="Refresh now">立即刷新</button></div>
   </header>
 
-  <h2 data-en="My devices">我的设备</h2>
-  <p class="hint" data-en="Only devices that are plugged in (or connected, for Bluetooth) show up on the taskbar and in the tray menu. Turn a switch off to hide a device, and hover over a name and click the pencil to rename it (clear the name to restore it). Supported devices appear here on their own; a device you just plugged in shows up at the next reading (a few minutes at most), or click Refresh now at the top right.">只有插在电脑上（蓝牙设备是已连接）的设备会显示在任务栏和托盘菜单里。关掉开关可以隐藏某个设备，
+  <section class="page" data-page="devices">
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-tab="all"><span data-en="All">全部</span><b id="tabAll"></b></button>
+    <button class="tab" data-tab="wired"><span>USB · 2.4G</span><b id="tabWired"></b></button>
+    <button class="tab" data-tab="bt"><span data-en="Bluetooth">蓝牙</span><b id="tabBt"></b></button>
+  </div>
+  <p class="hint" data-en="Only devices that are plugged in (or connected, for Bluetooth) are shown. Under each device, Taskbar and Desktop card choose where it appears (you can also click a device in the battery panel to add it to the taskbar bar or take it off). The switch on the right is the master switch: turn it off and the device disappears from the battery bar, tray menu, battery panel and desktop cards (it is still read, and low-battery alerts still come). Hover over a name and click the pencil to rename it (clear the name to restore it). Supported devices appear here on their own; a device you just plugged in shows up at the next reading (a few minutes at most), or click Refresh now at the top right.">只有插在电脑上（蓝牙设备是已连接）的设备才会显示。每台设备下面的“任务栏”“桌面卡片”选它显示在哪里（在电量面板里点设备也能放进 / 拿出任务栏）；右边的开关是总开关，关掉后任务栏电量条、托盘菜单、电量面板、桌面卡片里都不出现（还会照常读取，低电量也照常提醒）。
     鼠标移到名字上点笔形图标可以改名（清空名字恢复原名）。适配过的设备会自动出现在这里，
     刚插上的要等程序下一次读取（最多几分钟），想马上看到可以点右上角的“立即刷新”。</p>
   <div id="mine" class="card"><div class="empty" data-en="Loading…">读取中…</div></div>
-
+  <div class="card" style="margin-top:6px">
+    <div class="row"><div class="grow"><div class="name" data-en="Low battery alert">低电量提醒</div>
+      <div class="sub" data-en="Notify when a device drops below this level, and mark it in the battery bar, desktop cards and battery panel">电量降到这个数以下时弹通知，任务栏、桌面卡片和面板里也会标出来</div></div>
+      <input type="number" id="low" min="5" max="50" step="5"> %</div>
+  </div>
+  <div id="othersBlock">
   <h2><span data-en="Other connected devices">检测到的其他设备</span> <button id="rescan" style="margin-left:8px" data-en="Scan again">重新扫描</button></h2>
-  <p class="hint" data-en="These devices are connected, but their battery can&#x27;t be read yet. They may not be supported yet, or they may be asleep. If one is asleep, move it and click Refresh now. If it isn&#x27;t supported, click “No battery reading?” next to it to estimate from battery life or learn the reading from the official driver.">这些设备已经连接，但还读不到电量，可能是还没适配，也可能在休眠。
-    休眠的设备动一下，再点右上角的“立即刷新”；还没适配的设备点后面的“读不到电量？”，可以按续航估算，或者从官方驱动学会读电量。</p>
+  <p class="hint" data-en="These devices are connected, but their battery can&#x27;t be read yet. They may not be supported yet, or they may be asleep. If one is asleep, move it and click Refresh now. If it isn&#x27;t supported, click “No battery reading?” next to it, or follow the guide below.">这些设备已经连接，但还读不到电量，可能是还没适配，也可能在休眠。
+    休眠的设备动一下，再点右上角的“立即刷新”；还没适配的设备点后面的“读不到电量？”，或者按下面的引导自己适配。</p>
+  <div id="adaptGuide" class="card guide"></div>
   <div id="others" class="card"><div class="empty" data-en="Loading…">读取中…</div></div>
   <p class="hint" id="othersHidden" style="margin-top:8px"></p>
 
-  <h2><span data-en="Shared device support">共享设备适配</span> <button id="libUpdate" style="margin-left:8px" data-en="Check for updates">检查更新</button></h2>
-  <p class="hint" data-en="Device definitions that other people worked out from USB captures, kept in a public GitHub repository. Downloaded definitions are &lt;b&gt;off by default&lt;/b&gt;: each device needs your OK before it&#x27;s used, and again whenever its definition changes. Every definition comes with capture evidence that the app checks byte by byte.">在这里可以找到别人抓包整理好的设备定义，放在公开的 GitHub 仓库里。下载后<b>默认不启用</b>，
-    每个设备要你确认后才会使用；定义内容一变，需要重新确认。每条定义都附带抓包证据，程序会逐字节核对。</p>
-  <div class="card">
-    <div class="row"><div class="grow"><div class="name" data-en="Repository">仓库</div>
-      <div class="sub" id="libRef" data-en="Not downloaded yet">还没有下载过</div></div>
-      <input id="libRepo"></div>
-    <div id="libList"></div>
   </div>
+  </section>
 
-  <h2 data-en="Settings">设置</h2>
+  <section class="page" data-page="reading" hidden>
+  <h2 data-en="Where readings come from">电量从哪里读</h2>
   <div class="card">
-    <div class="row"><div class="grow"><div class="name" data-en="Battery on the taskbar">任务栏显示电量</div>
-      <div class="sub" data-en="Shows each device&#x27;s battery to the left of the tray icons">在托盘区左边直接显示每个设备的电量</div></div>
-      <label class="switch"><input type="checkbox" id="taskbar"><span></span></label></div>
-    <div class="row"><div class="grow"><div class="name" data-en="Desktop battery cards">桌面电量卡片</div>
-      <div class="sub" data-en="One card per device in the bottom-right corner (display only, not clickable). Shown on the desktop only, never on top of other windows">在屏幕右下角给每个设备显示一张卡片（只能看、不能点），只在桌面上显示，不挡别的窗口</div></div>
-      <label class="switch"><input type="checkbox" id="desktopCards"><span></span></label></div>
-    <div class="row"><div class="grow"><div class="name" data-en="Charging animation">充电动画</div>
-      <div class="sub" data-en="Desktop cards play an animation by default while a device charges. If it makes things lag, you can turn this option off">设备充电时，桌面卡片会默认播放动画，如果导致卡顿可以选择关闭这个选项</div></div>
-      <label class="switch"><input type="checkbox" id="chargeAnim"><span></span></label></div>
     <div class="row"><div class="grow"><div class="name" data-en="Read Bluetooth battery">自动读取蓝牙设备电量</div>
       <div class="sub" data-en="Uses the Bluetooth battery Windows already knows (same as in Windows Settings); doesn&#x27;t talk to the device">读取 Windows 已经知道的蓝牙电量（和系统设置里看到的一样），不和设备通信</div></div>
       <label class="switch"><input type="checkbox" id="autoBt"><span></span></label></div>
@@ -252,6 +371,55 @@
           发命令前会核对厂商、设备类型、报告特征和排除名单，回复还要通过校验；特征相似也不能保证一定兼容，有问题可以随时关掉。</div>
       </div></div>
       <label class="switch"><input type="checkbox" id="autoChip"><span></span></label></div>
+  </div>
+  <h2 data-en="How often">多久读一次</h2>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="name" data-en="Reading interval">读取间隔</div>
+      <div class="sub" data-en="How often battery levels update. Some devices limit how often they can be asked, so don&#x27;t set this too short">多久更新一次电量。部分设备限制查询频率，不建议设置得太短</div></div>
+      <select id="poll">
+        <option value="30" data-en="30 seconds">30 秒</option><option value="60" data-en="1 minute">1 分钟</option>
+        <option value="120" data-en="2 minutes">2 分钟</option><option value="300" data-en="5 minutes">5 分钟</option>
+        <option value="600" data-en="10 minutes">10 分钟</option><option value="1800" data-en="30 minutes">30 分钟</option>
+      </select></div>
+  </div>
+  </section>
+
+  <section class="page" data-page="display" hidden>
+  <h2 data-en="Taskbar battery bar style">任务栏电量条的样子</h2>
+  <p class="hint" data-en="How each device looks in the battery bar next to the tray icons. Green means fine, red means below the low-battery alert. Left-click the tray icon to open the battery panel; click a device there to add it to the bar or take it off.">托盘左边电量条上，每台设备显示成什么样子。绿色是电量正常，红色是低于提醒线。左键点托盘图标打开电量面板，在面板里点一台设备，就能把它放进或拿出电量条。</p>
+  <div class="styles" id="iconStyles"></div>
+  <h2 data-en="Where it shows">位置</h2>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="name" data-en="Taskbar battery bar">任务栏电量条</div>
+      <div class="sub" data-en="Shows each device&#x27;s battery to the left of the tray icons. Pick which devices appear on the Devices page or in the battery panel">在托盘区左边直接显示每个设备的电量。哪些设备显示在“设备”页或电量面板里选</div></div>
+      <label class="switch"><input type="checkbox" id="taskbar"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Desktop battery cards">桌面电量卡片</div>
+      <div class="sub" data-en="One card per device in the bottom-right corner (display only, not clickable). Shown on the desktop only, never on top of other windows. Pick which devices get a card on the Devices page">在屏幕右下角给每个设备显示一张卡片（只能看、不能点），只在桌面上显示，不挡别的窗口。哪些设备显示卡片在“设备”页里选</div></div>
+      <label class="switch"><input type="checkbox" id="desktopCards"><span></span></label></div>
+  </div>
+  <h2 data-en="Animation">动画</h2>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="name" data-en="Charging animation">充电动画</div>
+      <div class="sub" data-en="Desktop cards play an animation by default while a device charges. If it makes things lag, you can turn this option off">设备充电时，桌面卡片会默认播放动画，如果导致卡顿可以选择关闭这个选项</div></div>
+      <label class="switch"><input type="checkbox" id="chargeAnim"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Panel transition">面板过渡动画</div>
+      <div class="sub" data-en="When you click the tray icon, the desktop cards grow and fly into the battery panel. Turn it off to open the panel without the animation">点托盘图标时，桌面卡片放大飞进面板；关掉就直接弹出面板</div></div>
+      <label class="switch"><input type="checkbox" id="panelAnim"><span></span></label></div>
+  </div>
+  </section>
+
+  <section class="page" data-page="general" hidden>
+  <h2 data-en="Startup">启动</h2>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="name" data-en="Start with Windows">开机自动启动</div>
+      <div class="sub" data-en="Runs in the tray after you sign in to Windows">登录 Windows 后自动在托盘运行</div></div>
+      <label class="switch"><input type="checkbox" id="autostart"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="name" data-en="Shortcut">快捷方式</div>
+      <div class="sub" data-en="Adds a BatterySenti shortcut to the desktop and Start menu that opens this window">在桌面和开始菜单放一个“BatterySenti”，双击打开这个窗口</div></div>
+      <button id="shortcut" data-en="Create">创建</button></div>
+  </div>
+  <h2 data-en="Devices">设备</h2>
+  <div class="card">
     <div class="row"><div class="grow"><div class="name" data-en="Official web driver buttons">官方网页驱动入口</div>
       <div class="sub"><span data-en="Shows a button next to devices whose brand has an official web driver; it opens the brand&#x27;s own page">设备的牌子有官方网页驱动时，在设备旁边显示按钮，打开厂商官网的网页驱动</span> <button class="more-btn" data-more="web">详情</button></div>
       <div class="more" id="more-web" hidden>
@@ -260,27 +428,10 @@
           没有网页驱动的牌子不显示按钮。网页驱动要用 Chrome 或 Edge，默认浏览器是别的（比如 Firefox）时会用 Edge 打开。在网页驱动里改的设置是厂商网页写进设备的，和本软件无关。</div>
       </div></div>
       <label class="switch"><input type="checkbox" id="webDrivers"><span></span></label></div>
-    <div class="row"><div class="grow"><div class="name" data-en="Low battery alert">低电量提醒</div>
-      <div class="sub" data-en="Notify when a device drops below this level, and show it in red on the taskbar">电量降到这个数以下时弹通知，任务栏上显示红色</div></div>
-      <input type="number" id="low" min="5" max="50" step="5"> %</div>
-    <div class="row"><div class="grow"><div class="name" data-en="Reading interval">读取间隔</div>
-      <div class="sub" data-en="How often battery levels update. Some devices limit how often they can be asked, so don&#x27;t set this too short">多久更新一次电量。部分设备限制查询频率，不建议设置得太短</div></div>
-      <select id="poll">
-        <option value="30" data-en="30 seconds">30 秒</option><option value="60" data-en="1 minute">1 分钟</option>
-        <option value="120" data-en="2 minutes">2 分钟</option><option value="300" data-en="5 minutes">5 分钟</option>
-        <option value="600" data-en="10 minutes">10 分钟</option><option value="1800" data-en="30 minutes">30 分钟</option>
-      </select></div>
-    <div class="row"><div class="grow"><div class="name" data-en="Start with Windows">开机自动启动</div>
-      <div class="sub" data-en="Runs in the tray after you sign in to Windows">登录 Windows 后自动在托盘运行</div></div>
-      <label class="switch"><input type="checkbox" id="autostart"><span></span></label></div>
-    <div class="row"><div class="grow"><div class="name" data-en="Shortcut">快捷方式</div>
-      <div class="sub" data-en="Adds a BatterySenti shortcut to the desktop and Start menu that opens this window">在桌面和开始菜单放一个“BatterySenti”，双击打开这个窗口</div></div>
-      <button id="shortcut" data-en="Create">创建</button></div>
-    <div class="row"><div class="grow"><div class="name" data-en="Clear all data">清除所有数据</div>
-      <div class="sub" data-en="Deletes settings, logs, battery history, start with Windows and shortcuts, then quits. The app files stay.">删除设置、日志、电量记录、开机自启和快捷方式，然后退出程序。程序文件本身不删。</div></div>
-      <button id="clearData" data-en="Clear">清除</button></div>
   </div>
+  </section>
 
+  <section class="page" data-page="feedback" hidden>
   <h2 data-en="Report a problem">反馈问题</h2>
   <div class="card">
     <div class="row"><div class="grow"><div class="name" data-en="A device can&#x27;t be read or shows the wrong level">设备读不到、电量不对</div>
@@ -288,6 +439,26 @@
       <div class="actions"><button id="diag" class="primary" data-en="Copy diagnostic info">复制诊断信息</button>
         <button id="fingerprints" data-en="Export device info">导出设备信息</button><button id="openLogs" data-en="Open log folder">打开日志文件夹</button></div></div>
   </div>
+  <h2 data-en="Data">数据</h2>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="name" data-en="Clear all data">清除所有数据</div>
+      <div class="sub" data-en="Deletes settings, logs, battery history, start with Windows and shortcuts, then quits. The app files stay.">删除设置、日志、电量记录、开机自启和快捷方式，然后退出程序。程序文件本身不删。</div></div>
+      <button id="clearData" data-en="Clear">清除</button></div>
+  </div>
+  </section>
+
+  <section class="page" data-page="library" hidden>
+  <h2><span data-en="Shared device support">共享设备适配</span> <button id="libUpdate" style="margin-left:8px" data-en="Check for updates">检查更新</button></h2>
+  <p class="hint" data-en="Device definitions that other people worked out from USB captures, kept in a public GitHub repository. Downloaded definitions are &lt;b&gt;off by default&lt;/b&gt;: each device needs your OK before it&#x27;s used, and again whenever its definition changes. Every definition comes with capture evidence that the app checks byte by byte.">在这里可以找到别人抓包整理好的设备定义，放在公开的 GitHub 仓库里。下载后<b>默认不启用</b>，
+    每个设备要你确认后才会使用；定义内容一变，需要重新确认。每条定义都附带抓包证据，程序会逐字节核对。</p>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="name" data-en="Repository">仓库</div>
+      <div class="sub" id="libRef" data-en="Not downloaded yet">还没有下载过</div></div>
+      <input id="libRepo"></div>
+    <div id="libList"></div>
+  </div>
+
+  </section>
 </main>
 <div id="toast"></div>
 
@@ -409,6 +580,7 @@ function applyStatic() {
     if (box) btn.textContent = box.hidden ? L("详情", "Details") : L("收起", "Hide");
   });
   $("langBtn").textContent = LANG === "en" ? "中文" : "English";
+  showPage(currentPage);
   document.documentElement.lang = LANG === "en" ? "en" : "zh-CN";
   document.title = L("BatterySenti · 设置", "BatterySenti · Settings");
 }
@@ -420,6 +592,50 @@ const SOURCE_BY_ID = () => [["headsetcontrol:", "HeadsetControl"], ["xinput:", L
 const KINDS = () => [["mouse", L("鼠标", "Mouse")], ["keyboard", L("键盘", "Keyboard")], ["headset", L("耳机", "Headset")],
                      ["gamepad", L("手柄", "Controller")], ["device", L("其他", "Other")]];
 let data = null, prefsShown = false;
+
+// v1.02 左侧导航：一次只显示一页；记住上次看的是哪一页（存不了也没关系）
+const PAGES = ["devices", "reading", "display", "general", "feedback", "library"];
+let currentPage = "devices";
+try { const saved = localStorage.getItem("page"); if (PAGES.includes(saved)) currentPage = saved; } catch (e) { /* 没有本地存储 */ }
+function showPage(name) {
+  currentPage = PAGES.includes(name) ? name : "devices";
+  document.querySelectorAll(".page").forEach((el) => { el.hidden = el.dataset.page !== currentPage; });
+  document.querySelectorAll(".nav-item").forEach((el) => el.classList.toggle("on", el.dataset.page === currentPage));
+  const label = document.querySelector(`.nav-item[data-page="${currentPage}"] span`);
+  const title = label ? label.textContent : "";
+  $("crumbPage").textContent = title;
+  $("pageTitle").textContent = currentPage === "devices" ? L("我的设备", "My devices") : title;
+  try { localStorage.setItem("page", currentPage); } catch (e) { /* 没有本地存储 */ }
+}
+
+// 设备页分类：全部 / USB·2.4G / 蓝牙
+let deviceTab = "all";
+const isBluetooth = (d) => d.source === "bluetooth";
+function inTab(d) { return deviceTab === "all" || (deviceTab === "bt") === isBluetooth(d); }
+
+// 显示页：任务栏电量条的四种样子（v1.02）。预览图由后台用托盘程序同一个函数画（settings_app.bar_previews），和任务栏上一样
+const BAR_STYLES = ["plain", "pill", "ring", "dial"];
+let barPreviews = null;
+async function loadBarPreviews() {
+  try { barPreviews = await window.pywebview.api.bar_previews(); } catch (e) { barPreviews = {}; }
+  renderIconStyles();
+}
+function renderIconStyles() {
+  const cur = BAR_STYLES.includes(data && data.settings.tray_icon_style) ? data.settings.tray_icon_style : "plain";
+  const info = { plain: L("图标 + 百分比", "Icon + percent"), pill: L("胶囊进度条", "Pill"), ring: L("数字环", "Ring"), dial: L("刻度环", "Dial") };
+  $("iconStyles").innerHTML = BAR_STYLES.map((k) => {
+    const pic = barPreviews && barPreviews[k] ? barPreviews[k][k === cur ? "dark" : "light"] : "";
+    return `<button class="style-opt ${k === cur ? "on" : ""}" data-style="${k}" aria-pressed="${k === cur}">
+      <div class="t">${info[k]}${k === cur ? `<span class="badge">${L("当前", "Current")}</span>` : ""}${k === "plain" ? `<span class="tag">${L("默认", "Default")}</span>` : ""}</div>
+      <div class="ico">${pic ? `<img alt="" src="${pic}" onload="this.style.width=this.naturalWidth/2+'px'">` : ""}</div></button>`;
+  }).join("");
+  $("iconStyles").querySelectorAll("button[data-style]").forEach((btn) => btn.addEventListener("click", async () => {
+    if (btn.dataset.style === cur) return;
+    data.settings = Object.assign({}, data.settings, { tray_icon_style: btn.dataset.style });
+    renderIconStyles();
+    await save({ tray_icon_style: btn.dataset.style });
+  }));
+}
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -459,7 +675,12 @@ let mineHtml = null, othersHtml = null;
 function renderMine(syncOnly) {
   const low = data.settings.low_battery_percent;
   const hiddenSet = new Set(data.settings.hidden_devices);     // 以设置为准（刚点的开关马上算数）
-  const html = data.devices.map((d) => {
+  const deskOff = new Set(data.settings.desktop_hidden || []);  // v1.02：只是不放在桌面卡片上
+  const barOff = new Set(data.settings.taskbar_hidden || []);   // v1.02：只是不放在任务栏电量条上
+  const bt = data.devices.filter(isBluetooth).length;
+  $("tabAll").textContent = data.devices.length; $("tabBt").textContent = bt; $("tabWired").textContent = data.devices.length - bt;
+  $("othersBlock").hidden = deviceTab === "bt";                 // 其他设备都是 USB / 2.4G 接收器
+  const html = data.devices.filter(inTab).map((d) => {
     const has = d.present && d.pct !== null && d.pct !== undefined;
     const pctClass = has && d.pct <= low && !d.stale ? "pct low" : "pct";
     const segs = has ? Math.ceil(Math.max(0, Math.min(100, d.pct)) / 10) : 0;    // 10 格电量条，亮几格
@@ -467,19 +688,28 @@ function renderMine(syncOnly) {
       <div class="icon">${GLYPH[d.kind] || GLYPH.mouse}</div>
       <div class="grow"><div class="name"><span class="label" title="${esc(d.orig_name)}">${esc(d.name)}</span><button class="edit" data-edit="${esc(d.id)}" title="${L("改名", "Rename")}">\ue70f</button>${d.vidpid ? `<span class="tag">${esc(d.vidpid)}</span>` : ""}${sourceTag(d) ? `<span class="tag ${d.chip ? "chip" : "wireless"}">${sourceTag(d)}</span>` : ""}</div>
         <div class="sub">${esc(deviceStatus(d))}${webBtn(d.web_driver)}${d.learned ? `<button class="mini" data-ldel="${esc(d.id)}">${L("删除学到的读法", "Forget learned reading")}</button>` : ""}${d.manual ? `<button class="mini" data-charged="${esc(d.id)}">${L("已充满", "Fully charged")}</button><button class="mini" data-medit="${esc(d.id)}">${L("修改名称、电量、续航", "Edit")}</button><button class="mini" data-mdel="${esc(d.id)}">${L("删除估算", "Remove estimate")}</button>` : ""}</div>
+        <div class="places">${placeChip("bar", d.id, !barOff.has(d.id), hiddenSet.has(d.id), data.settings.taskbar_widget)}${placeChip("desk", d.id, !deskOff.has(d.id), hiddenSet.has(d.id), data.settings.desktop_widget)}</div>
         ${d.manual ? `<div id="mf-${esc(d.id)}"></div>` : ""}</div>
       <div class="battery ${d.stale ? "dim" : ""}">
         <div class="${pctClass}">${has ? (d.estimated ? "≈" : "") + d.pct + "%" : esc(d.present && d.display_text || "--")}</div>
         <div class="bar">${segs ? `<i class="${d.charging && !d.stale ? "charging" : ""}" style="width:${segs * 10}%;--full:${1000 / segs}%"></i>` : ""}</div></div>
-      <label class="switch" title="${L("在任务栏和托盘菜单中显示", "Show on the taskbar and in the tray menu")}">
+      <div class="sw"><label class="switch" title="${L("总开关：关掉后任务栏电量条、托盘菜单、电量面板、桌面卡片里都不显示", "Master switch: off hides it from the battery bar, tray menu, battery panel and desktop cards")}">
         <input type="checkbox" data-id="${esc(d.id)}" ${hiddenSet.has(d.id) ? "" : "checked"}><span></span></label>
+        <small>${L("显示", "Show")}</small></div>
     </div>`;
-  }).join("") || `<div class="empty">${L("还没有读到任何设备", "No devices yet")}</div>`;
+  }).join("") || `<div class="empty">${data.devices.length ? L("这一类里没有设备", "No devices in this group")
+                                                          : L("还没有读到任何设备", "No devices yet")}</div>`;
   if (syncOnly === true || html === mineHtml) { mineHtml = html; return; }   // 页面上已经是这个样子
   mineHtml = html;
   $("mine").innerHTML = html;
   $("mine").querySelectorAll("input[data-id]").forEach((box) =>
     box.addEventListener("change", () => toggleDevice(box.dataset.id, box.checked)));
+  $("mine").querySelectorAll(".place").forEach((chip) => chip.addEventListener("click", () => {
+    const on = chip.getAttribute("aria-pressed") !== "true";
+    chip.setAttribute("aria-pressed", on);                       // 先变样子，再保存
+    if (chip.dataset.bar) toggleList("taskbar_hidden", chip.dataset.bar, on);
+    else toggleList("desktop_hidden", chip.dataset.desk, on);
+  }));
   $("mine").querySelectorAll("button[data-edit]").forEach((btn) =>
     btn.addEventListener("click", () => startRename(btn)));
   bindWebBtns($("mine"));
@@ -529,6 +759,17 @@ function startRename(btn) {
     if (e.key === "Escape") finish(false);
   });
   input.addEventListener("blur", () => finish(true));
+}
+
+// 每台设备显示在哪里（v1.02）：两个小选项“任务栏”“桌面卡片”，点一下切换；“显示”总开关关着时变灰
+function placeChip(kind, id, on, hidden, featureOn) {
+  const label = kind === "bar" ? L("任务栏", "Taskbar") : L("桌面卡片", "Desktop card");
+  const why = hidden ? L("“显示”关着，这台设备哪里都不显示", "Show is off, so this device isn't shown anywhere")
+    : !featureOn ? (kind === "bar" ? L("任务栏电量条关着，在“显示”页打开", "The taskbar battery bar is off; turn it on under Display")
+                                   : L("桌面电量卡片关着，在“显示”页打开", "Desktop cards are off; turn them on under Display"))
+    : kind === "bar" ? L("放在托盘左边的电量条上（在电量面板里点这台设备也能切换）", "Show in the battery bar next to the tray icons (you can also click the device in the battery panel)")
+                     : L("在桌面右下角显示一张电量卡片", "Show a battery card in the corner of the desktop");
+  return `<button class="place" data-${kind}="${esc(id)}" aria-pressed="${on}" title="${esc(why)}" ${hidden || !featureOn ? "disabled" : ""}>${label}</button>`;
 }
 
 // 官方网页驱动按钮（v0.57）：网址只在后台的表里，页面只传牌子的 key
@@ -620,6 +861,13 @@ function openLearn(box, o) {
         <div>${L("在搜索引擎里搜“Wireshark”，进它的官网，点 Download 下载 Windows 安装包，别从第三方下载站下。安装时在组件里勾上 <b>USBPcap</b>（默认不勾，不勾就抓不到 USB 设备），装完可能要重启电脑。",
           "Search for “Wireshark”, open its official site and download the Windows installer from the Download page; avoid third-party download sites. In the installer, tick <b>USBPcap</b> (it's off by default, and without it USB devices can't be captured). You may need to restart afterwards.")}</div>
       </details>
+      <details class="qa"><summary>${L("想让 AI 一步步带你做？", "Want an AI to walk you through it?")}</summary>
+        <div>${L("点下面的按钮，选一个文件夹，会在里面生成两个文件：<b>battery-adapt-guide.md</b> 直接拖给 ChatGPT、Claude 等 AI，跟它说“按这份说明带我适配这个设备”；<b>battery-adapt.zip</b> 是 Claude 的 skill 格式，可以上传到 claude.ai 或放进 Claude Code。",
+          "Click the button below and choose a folder; two files are saved there: drag <b>battery-adapt-guide.md</b> into ChatGPT, Claude or another AI and say “walk me through adapting this device with this guide”; <b>battery-adapt.zip</b> is the same guide as a Claude skill, for claude.ai or Claude Code.")}</div>
+        <div>${L(`这个设备的 VID:PID 是 <b>${esc(o.vidpid)}</b>，AI 问的时候告诉它。不要把原始抓包发给 AI，说明里讲了怎么裁剪。`,
+          `This device's VID:PID is <b>${esc(o.vidpid)}</b>; tell the AI when it asks. Don't send raw captures to an AI; the guide explains how to trim them.`)}</div>
+        <div><button class="mini l-ai">${L("保存 AI 向导", "Save the AI guide")}</button> <span class="l-ai-msg"></span></div>
+      </details>
       <ol>
         <li>${L("打开 Wireshark，双击 <b>USBPcap</b> 开头的接口开始抓包（不确定是哪个，就每个都试一次）。",
           "Open Wireshark and double-click an interface starting with <b>USBPcap</b> to start capturing (if you're not sure which one, try each).")}</li>
@@ -647,6 +895,13 @@ function openLearn(box, o) {
       if (path) { files[btn.dataset.i].path = path; draw(); }
     }));
     q(".l-back").addEventListener("click", () => openChoices(box, o));
+    q(".l-ai").addEventListener("click", async () => {
+      try {
+        const r = await window.pywebview.api.save_ai_guide();
+        if (r.cancelled) return;
+        q(".l-ai-msg").textContent = r.ok ? L(`已保存到 ${r.path}`, `Saved to ${r.path}`) : String(r.message);
+      } catch (e) { q(".l-ai-msg").textContent = String(e.message || e); }
+    });
     q(".l-go").addEventListener("click", async () => {
       const chosen = files.filter((f) => f.path);
       if (!chosen.length) { q(".err").textContent = L("先选一个抓包文件", "Choose a capture file first"); return; }
@@ -789,6 +1044,8 @@ function renderPrefs() {   // 只在第一次加载时填，避免刷新时打�
   $("desktopCards").checked = !!s.desktop_widget;
   $("chargeAnim").checked = s.charge_animation !== false;
   $("chargeAnim").disabled = !s.desktop_widget;
+  $("panelAnim").checked = s.panel_animation !== false;
+  if (barPreviews) renderIconStyles(); else loadBarPreviews();
   $("autoBt").checked = s.auto_bluetooth;
   $("autoHid").checked = s.auto_hid_standard;
   $("autoFam").checked = s.auto_families;
@@ -862,6 +1119,7 @@ async function load() {
   renderEngine();
   renderMine();
   renderOthers();
+  renderGuide();
   if (!prefsShown) renderPrefs();
   if (!lib) loadLibrary();
 }
@@ -881,9 +1139,9 @@ async function switchLanguage() {
       formOpen = false;
       applyStatic();
       prefsShown = false;
-      renderPrefs(); renderLibrary(); renderTray(); renderHeadsetControl(); renderEngine();
+      renderPrefs(); renderLibrary(); renderTray(); renderHeadsetControl(); renderEngine();   // renderPrefs 里也重画图标风格
       mineHtml = othersHtml = null;      // 强制整块重画，不然内容"没变"的列表会留着旧语言
-      renderMine(); renderOthers();
+      renderMine(); renderOthers(); renderGuide(true);
     } catch (e) { console.error(e); }
     data.settings = await window.pywebview.api.update_settings({ language: LANG });
     try { await window.pywebview.api.set_window_language(LANG); } catch (e) { /* 旧版本 pywebview 改不了标题，不影响 */ }
@@ -908,10 +1166,28 @@ async function toggleDevice(id, show) {
   renderMine(true);
   data.settings = await window.pywebview.api.update_settings({ hidden_devices: [...hidden] });
   toast(L("已保存，几秒内生效", "Saved; takes effect in a few seconds"));
+  mineHtml = null; renderMine();     // 隐藏了，“任务栏”“桌面卡片”两个选项就变灰
+}
+
+async function toggleList(key, id, show) {
+  // v1.02：desktop_hidden 只管桌面卡片，taskbar_hidden 只管任务栏电量条，都和"显示"（总开关）分开
+  const off = new Set(data.settings[key] || []);
+  show ? off.delete(id) : off.add(id);
+  data.settings = Object.assign({}, data.settings, { [key]: [...off] });
+  renderMine(true);
+  data.settings = await window.pywebview.api.update_settings({ [key]: [...off] });
+  toast(L("已保存，几秒内生效", "Saved; takes effect in a few seconds"));
 }
 
 function bind() {
   $("langBtn").addEventListener("click", switchLanguage);
+  document.querySelectorAll(".nav-item").forEach((btn) => btn.addEventListener("click", () => showPage(btn.dataset.page)));
+  document.querySelectorAll(".tab").forEach((btn) => btn.addEventListener("click", () => {
+    deviceTab = btn.dataset.tab;
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t === btn));
+    mineHtml = null; renderMine();
+  }));
+  $("panelAnim").addEventListener("change", (e) => save({ panel_animation: e.target.checked }));
   document.querySelectorAll(".more-btn").forEach((btn) => btn.addEventListener("click", () => {
     const box = $("more-" + btn.dataset.more);
     box.hidden = !box.hidden;
@@ -920,7 +1196,7 @@ function bind() {
   $("taskbar").addEventListener("change", (e) => save({ taskbar_widget: e.target.checked }));
   $("desktopCards").addEventListener("change", (e) => {
     $("chargeAnim").disabled = !e.target.checked;          // 桌面卡片关了，充电动画开关也没意义
-    save({ desktop_widget: e.target.checked });
+    save({ desktop_widget: e.target.checked });            // save 之后 renderMine 会更新每台设备的"桌面卡片"开关
   });
   $("chargeAnim").addEventListener("change", (e) => save({ charge_animation: e.target.checked }));
   $("autoBt").addEventListener("change", (e) => save({ auto_bluetooth: e.target.checked }));
@@ -1022,9 +1298,174 @@ function bind() {
 window.addEventListener("pywebviewready", () => {
   try { TerrainContours.mount($("contours"), { seed: 1017, opacity: .08 }); } catch (e) { /* 只是背景 */ }
   bind();
+  showPage(currentPage);
   load();
   setInterval(load, 5000);   // 每 5 秒更新一次电量和插拔状态
 });
+
+// ===== 适配引导：放在“检测到的其他设备”上面 =====
+// 进度存在设置文件里（adapt_guide），不用 localStorage：设置窗口每次打开都是全新的浏览器存储，存不住。
+const G = { open: null, tab: "diy", step: 0, done: [], aiPath: "", aiDev: "" };
+let gLoaded = false;
+const gSave = () => {
+  window.pywebview.api.update_settings({ adapt_guide: { ...G } })
+    .then((s) => { if (data) data.settings = s; }).catch(() => { /* 存不了只影响下次打开时的进度 */ });
+};
+const gCands = () => (data ? data.others.filter((o) => !o.denied && o.peripheral !== false) : []);
+
+const DIY_STEPS = () => [
+  { t: L("装 Wireshark，勾上 USBPcap", "Install Wireshark with USBPcap"), m: L("约 5 分钟，只做一次", "about 5 min, once"),
+    b: `<div>${L("Wireshark 是免费开源的抓包软件，能记下电脑和 USB 设备之间收发的数据。",
+        "Wireshark is a free, open-source tool that records the data going between your PC and USB devices.")}</div>
+      <ol><li>${L("在官网下载 <b>Windows x64 Installer</b>，别用第三方下载站。", "Download the <b>Windows x64 Installer</b> from the official site, not a third-party site.")}</li>
+      <li>${L("安装到组件那一页时勾上 <b>USBPcap</b>（默认不勾，不勾就抓不到 USB 设备）。", "On the components page tick <b>USBPcap</b> (off by default; without it USB devices can't be captured).")}</li>
+      <li>${L("装完提示重启就重启。打开 Wireshark，能看到 <b>USBPcap1</b>、<b>USBPcap2</b> 这样的接口就对了。", "Restart if asked. Open Wireshark: you should see interfaces like <b>USBPcap1</b>, <b>USBPcap2</b>.")}</li></ol>
+`,
+    btn: `<button class="primary g-web">${L("打开 Wireshark 官网", "Open the Wireshark site")}</button>` },
+  { t: L("找到设备在哪个 USBPcap 上", "Find the device's USBPcap interface"), m: L("约 1 分钟", "about 1 min"),
+    b: `<ol><li>${L("Wireshark 首页每个 USBPcap 后面有一条小波形。<b>动一下鼠标</b>，哪条在动就是哪个。", "On Wireshark's start page each USBPcap has a small activity line. <b>Move the mouse</b>; the one that moves is it.")}</li>
+      <li>${L("耳机、键盘：点接口名左边的<b>齿轮</b>，列表里有这个设备的名字就是它。", "Headset or keyboard: click the <b>gear</b> left of the interface; if the device's name is listed, that's it.")}</li></ol>
+      <div class="g-warn">${L("在齿轮里只勾接收器、取消“所有设备”，键盘就不会被录进去；同时勾上“抓取新连接的设备”。",
+        "In the gear options tick only the receiver and untick “all devices”, so the keyboard isn't recorded; also tick “capture newly connected devices”.")}</div>` },
+  { t: L("第一次抓包", "First capture"), m: L("约 2 分钟", "about 2 min"),
+    b: `<ol><li>${L("<b>完全退出</b>官方驱动（托盘图标右键退出；网页驱动关掉页面）。", "<b>Fully quit</b> the official driver (tray icon too; close a web driver's page).")}</li>
+      <li>${L("在 Wireshark 里双击上一步找到的 USBPcap，开始抓。", "Double-click the USBPcap from the last step to start capturing.")}</li>
+      <li>${L("<b>拔下接收器，等 3 秒，再插回去</b>（让抓包里有设备的身份）。", "<b>Unplug the receiver, wait 3 seconds, plug it back in</b> (so the capture records which device it is).")}</li>
+      <li>${L("打开官方驱动，等电量显示出来，<b>记下这个数</b>。", "Open the official driver, wait for the level, and <b>write the number down</b>.")}</li>
+      <li>${L("点 Wireshark 左上角的红色方块停止，“文件 → 另存为” .pcapng，文件名带上电量，比如 <b>mouse_85.pcapng</b>。", "Click the red square to stop, then File → Save As .pcapng with the level in the name, e.g. <b>mouse_85.pcapng</b>.")}</li></ol>
+      <div class="g-warn">${L("抓包时别打字，也别在驱动里改设置、点固件升级。", "While capturing, don't type, change settings or click firmware updates.")}</div>` },
+  { t: L("电量变了再抓一次", "Capture again at another level"), m: L("相差 10% 以上", "10% or more apart"),
+    b: `<div>${L("用一阵子，或者充一会儿电，等官方驱动显示的电量和上次<b>相差 10% 以上</b>，再按第 3 步抓一次，存成另一个文件。",
+        "Use the device for a while or charge it, until the driver shows a level <b>10% or more</b> away from last time, then repeat step 3 into a new file.")}</div>
+      <div>${L("为什么要两次：只有一次的话，软件分不清哪个字节是电量、哪个只是碰巧一样的设置。这一步可以隔几天再做，进度会记着。",
+        "Why two: with one capture the app can't tell the battery byte from a setting that happens to match. This step can wait a few days; your progress is remembered.")}</div>` },
+  { t: L("导进来分析", "Import and analyze"), m: L("约 1 分钟", "about 1 min"),
+    b: `<div>${L("选是哪个设备，下面会打开它的“从官方驱动学”：选两个文件，填当时的电量，点“分析”，找到了就“保存并试读”。",
+        "Pick the device; its “Learn from the official driver” form opens below. Choose both files, enter the levels, click Analyze, then Save and test.")}</div>
+      <div class="g-devs" data-act="learn"></div>` },
+];
+
+function guideHtml() {
+  const tabs = [
+    ["est", L("按续航估算", "Estimate"), L("1 分钟 · 不用装软件 · 数字是估的", "1 min · nothing to install · estimated")],
+    ["diy", L("自己抓包适配", "Capture it yourself"), L("约 15 分钟 · 真实电量", "about 15 min · real level"), true],
+    ["ai", L("让 AI 带你做", "Let an AI walk you through"), L("把向导拖给 ChatGPT / Claude", "Drop the guide into ChatGPT / Claude")],
+  ];
+  return `<button class="guide-head" aria-expanded="${G.open}">
+      <div class="icon">?</div>
+      <div class="grow"><div class="name">${L("设备读不到电量？可以自己适配", "Battery not showing? You can add the device yourself")}</div>
+        <div class="sub">${L("三种办法任选一种。适配好以后，它会和已支持的设备一样出现在“我的设备”里。",
+          "Pick one of three ways. Once done, it shows up under My devices like any supported device.")}</div></div>
+      <span class="chev">${G.open ? L("收起", "Hide") : L("展开", "Show")}</span></button>
+    <div class="guide-body"${G.open ? "" : " hidden"}>
+      <div class="g-tabs" role="tablist">${tabs.map(([k, t, d, rec]) => `<button class="g-tab${G.tab === k ? " on" : ""}" role="tab" aria-selected="${G.tab === k}" data-gtab="${k}">
+        <span class="t">${t}${rec ? ` <span class="pill-rec">${L("推荐", "Recommended")}</span>` : ""}</span><span class="d">${d}</span></button>`).join("")}</div>
+      <div class="g-panel">${G.tab === "est" ? estHtml() : G.tab === "ai" ? aiHtml() : diyHtml()}</div>
+    </div>`;
+}
+
+function estHtml() {
+  return `<div class="g-lead">${L("官方驱动也看不到电量的设备，只能按续航估算：填上官方写的续航时间，接收器插着时按时间往下扣。电脑关机期间的耗电算不进去，所以可能不准。以后学会真实读法，会自动换掉估算。",
+      "If even the official driver can't show the battery, estimating is the only way: enter the rated battery life and the level counts down while the receiver is plugged in. Drain while the PC is off isn't counted, so it may be off. A learned reading replaces it later.")}</div>
+    <div class="g-lead">${L("选要估算的设备：", "Pick the device to estimate:")}</div>
+    <div class="g-devs" data-act="est"></div>`;
+}
+
+function diyHtml() {
+  const steps = DIY_STEPS();
+  const n = G.done.length;
+  return `<div class="g-progress"><span>${L(`已完成 ${n} / ${steps.length} 步`, `${n} of ${steps.length} steps done`)}</span>
+      <div class="bar"><i style="width:${n * 20}%"></i></div>
+      ${n ? `<button class="more-btn g-reset">${L("从头开始", "Start over")}</button>` : ""}</div>
+    <div class="g-steps">${steps.map((s, i) => {
+      const done = G.done.includes(i), cur = i === G.step;
+      return `<div class="g-step${done ? " done" : ""}${cur ? " cur" : ""}" data-i="${i}">
+        <div class="g-num">${done ? "✓" : i + 1}</div>
+        <div><div class="t">${s.t} <small>${s.m}</small>${cur ? "" : `<button class="more-btn g-goto" data-i="${i}">${done ? L("再看看", "Review") : L("看这步", "Open")}</button>`}</div>
+          <div class="b">${s.b}${cur && (s.btn || i < steps.length - 1) ? `<div class="row-btns">${s.btn || ""}${i < steps.length - 1 ? `<button class="g-next">${L("这步做完了", "Done with this step")}</button>` : ""}</div>` : ""}</div></div>
+      </div>`; }).join("")}</div>
+    <div class="g-foot">${L("原始抓包只留在你的电脑上，软件只读你选的文件，保存时只留用到的那几帧。卡住了可以换到“让 AI 带你做”。",
+      "Raw captures stay on your PC. The app only reads the files you pick and keeps just the few frames it needs. Stuck? Switch to “Let an AI walk you through”.")}</div>`;
+}
+
+function aiHtml() {
+  const dev = gCands().find((o) => o.vidpid === G.aiDev) || gCands()[0];
+  const info = dev ? `${dev.name} · VID:PID ${dev.vidpid}` : "";
+  return `<div class="g-lead">${L("向导是一份说明文件，拖给任意一个 AI，它就会一步一步带你装 Wireshark、抓包、看结果。分析结果最后还是在这里保存，AI 不会碰你的设备。",
+      "The guide is an instruction file. Drop it into any AI chat and it walks you through installing Wireshark, capturing and reading the result. You still save the result here; the AI never touches your device.")}</div>
+    <div class="g-steps">
+      <div class="g-step cur"><div class="g-num">1</div><div><div class="t">${L("保存 AI 向导", "Save the AI guide")}</div>
+        <div class="b"><div class="row-btns"><button class="primary g-ai-save">${L("保存 AI 向导", "Save the AI guide")}</button></div>
+        ${G.aiPath ? `<div class="g-file">${L("已保存到 ", "Saved to ")}${esc(G.aiPath)}</div>` : `<div>${L("点了会弹出窗口让你选保存到哪个文件夹，里面会放两个文件。", "A window opens so you can choose the folder; two files go in it.")}</div>`}</div></div></div>
+      <div class="g-step cur"><div class="g-num">2</div><div><div class="t">${L("交给 AI", "Hand it to an AI")}</div>
+        <div class="b"><div>${L("网页或 App 版（ChatGPT、Claude 等）：把 <b>battery-adapt-guide.md</b> 拖进对话框，说“帮我适配这个设备”，再把下面这行设备信息贴给它。",
+          "Web or app (ChatGPT, Claude…): drag <b>battery-adapt-guide.md</b> into the chat, say “help me add this device”, then paste the device line below.")}</div>
+        <div>${L("另一个 <b>battery-adapt.zip</b> 是同一份向导的 Claude skill 格式，可以上传到 claude.ai 或放进 Claude Code，在 Claude Code 里它还能直接帮你跑分析。",
+          "The other file, <b>battery-adapt.zip</b>, is the same guide as a Claude skill for claude.ai or Claude Code; in Claude Code it can run the analysis for you.")}</div>
+        ${dev ? `<div class="g-devs" data-act="ai"></div><div class="g-copy"><code>${esc(info)}</code><button class="mini g-copy-btn" style="margin:0">${L("复制", "Copy")}</button></div>` : ""}</div></div></div>
+      <div class="g-step cur"><div class="g-num">3</div><div><div class="t">${L("跟着 AI 做，回这里保存", "Follow along, save here")}</div>
+        <div class="b"><div>${L("AI 找到读法以后，会让你回到这里，在设备后面的“读不到电量？→ 从官方驱动学”里选文件、点“保存并试读”。",
+          "When the AI has found the reading, it sends you back here: “No battery reading?” → “Learn from the official driver”, pick the files, Save and test.")}</div>
+        <div class="g-warn">${L("别把原始抓包直接发给网页版 AI：里面可能录到键盘输入。AI 会先教你在本地裁剪，只上传裁剪后的文件。",
+          "Don't upload raw captures to a web AI: they may contain keystrokes. The AI shows you how to trim them locally first and upload only the trimmed file.")}</div></div></div></div>
+    </div>`;
+}
+
+function devChips(act) {
+  const c = gCands();
+  if (!c.length) return `<span class="g-foot">${L("现在没有读不到电量的外设。插上设备后点“重新扫描”。", "No unread peripherals right now. Plug the device in and click Scan again.")}</span>`;
+  return c.map((o) => `<button class="g-dev${act === "ai" && (G.aiDev || c[0].vidpid) === o.vidpid ? " primary" : ""}" data-dev="${esc(o.vidpid)}">${esc(o.suggest_name || o.name)}<span class="tag">${esc(o.vidpid)}</span></button>`).join("");
+}
+
+let guideSig = null;
+function renderGuide(force) {
+  const box = $("adaptGuide");
+  if (!box || !data) return;
+  if (!gLoaded) { gLoaded = true; Object.assign(G, (data.settings && data.settings.adapt_guide) || {}); }
+  if (G.open === null) G.open = gCands().length > 0;     // 有读不到的外设时默认展开
+  const sig = LANG + "|" + gCands().map((o) => o.vidpid).join(",");
+  if (!force && sig === guideSig) return;                 // 每 5 秒刷新时不重画，免得冲掉进度
+  guideSig = sig;
+  box.innerHTML = guideHtml();
+  box.querySelectorAll(".g-devs").forEach((el) => { el.innerHTML = devChips(el.dataset.act); });
+  const q = (c) => box.querySelector(c);
+  q(".guide-head").onclick = () => { G.open = !G.open; gSave(); renderGuide(true); };
+  box.querySelectorAll("[data-gtab]").forEach((b) => b.onclick = () => { G.tab = b.dataset.gtab; gSave(); renderGuide(true); });
+  box.querySelectorAll(".g-goto").forEach((b) => b.onclick = () => { G.step = Number(b.dataset.i); gSave(); renderGuide(true); });
+  if (q(".g-next")) q(".g-next").onclick = () => {
+    if (!G.done.includes(G.step)) G.done.push(G.step);
+    G.step = [0, 1, 2, 3, 4].find((i) => !G.done.includes(i)) ?? 4;
+    gSave(); renderGuide(true);
+  };
+  if (q(".g-reset")) q(".g-reset").onclick = () => { G.done = []; G.step = 0; gSave(); renderGuide(true); };
+  if (q(".g-web")) q(".g-web").onclick = async () => {
+    await window.pywebview.api.open_wireshark_site();
+    toast(L("已在浏览器打开 wireshark.org/download.html", "Opened wireshark.org/download.html in your browser"));
+  };
+  if (q(".g-ai-save")) q(".g-ai-save").onclick = async () => {
+    const r = await window.pywebview.api.save_ai_guide();
+    if (r.cancelled) return;
+    if (r.ok) { G.aiPath = r.path; gSave(); renderGuide(true); toast(L("已保存，文件夹已打开", "Saved; the folder is open")); }
+    else toast(r.message);
+  };
+  if (q(".g-copy-btn")) q(".g-copy-btn").onclick = async () => {
+    try { await navigator.clipboard.writeText(q(".g-copy code").textContent); toast(L("已复制", "Copied")); }
+    catch (e) { toast(L("复制不了，请手动选中复制", "Couldn't copy; select it and copy by hand")); }
+  };
+  box.querySelectorAll("[data-dev]").forEach((b) => b.onclick = () => {
+    const o = data.others.find((x) => x.vidpid === b.dataset.dev);
+    const act = b.closest(".g-devs").dataset.act;
+    if (act === "ai") { G.aiDev = o.vidpid; gSave(); renderGuide(true); return; }
+    const row = document.getElementById("mf-" + o.vidpid);
+    document.querySelectorAll("[id^='mf-']").forEach((x) => { if (x !== row) x.innerHTML = ""; });
+    if (act === "learn") openLearn(row, o);
+    else { formOpen = true; openManualForm(row, o.vidpid, o.suggest_name || o.vidpid, o.suggest_kind || "mouse", "", 100); }
+    const r = row.closest(".row");
+    r.scrollIntoView({ behavior: "smooth", block: "start" });
+    r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash");
+  });
+}
+
 </script>
 </body>
 </html>

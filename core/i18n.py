@@ -16,7 +16,7 @@ def system_language():
             import ctypes
             return "zh" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x04 else "en"
         except Exception:
-            return "zh"
+            return "en"     # v1.02：读不到系统语言时用英文（以前是中文），对其他语言的用户更稳妥
     import locale
     code = (locale.getlocale()[0] or "").lower()
     return "zh" if code.startswith("zh") or code.startswith("chinese") else "en"

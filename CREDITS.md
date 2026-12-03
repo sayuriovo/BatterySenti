@@ -33,6 +33,7 @@ BatteryHub is GPL-3.0, and distributing its program means providing its source t
 | USB-IF *HID Usage Tables* | Battery Strength (page 0x06, usage 0x20) | `core/hid_standard.py` |
 | [USBPcap capture format](https://desowin.org/usbpcap/captureformat.html), pcapng format draft | Reading .pcapng / .pcap files directly | `core/capture_parse.py` ("Learn from the official driver") |
 | Vendors' official driver pages | Official web driver addresses, each noting where it was verified | `core/web_drivers.py` |
+| s0ng1v/Octans (GPL-3.0) | Interaction ideas only: a panel that opens from the tray icon, choosing which devices show next to the tray, and offering several looks (including a ring and a tick dial). No code, name, logo or artwork was copied; the panel, icons and animations here are drawn from scratch in the terrain-ui style | `core/tray_panel.py`, `core/taskbar_widget.py` |
 | Microsoft *Segoe Fluent Icons font* docs | Icon character codes (headset, mouse and others) | Taskbar battery bar, desktop cards |
 
 ## Protocol sources by module

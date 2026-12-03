@@ -17,7 +17,8 @@ from tools.trim_captures import trim  # noqa: E402
 
 SKIP_NAMES = {"__pycache__", ".pytest_cache", "tests", "dist", "build", "logs", "library_cache",
               "settings.json", "batteryhub_ignore.json", "DEVLOG.md", "REWRITE_PLAN.md", "VALIDATION.md",
-              "BUILD_RECORD.json", "COMPATIBILITY_V19.md", "README_V18_HISTORY.md", "CREDITS_V18_HISTORY.md", ".git"}
+              "BUILD_RECORD.json", "COMPATIBILITY_V19.md", "README_V18_HISTORY.md", "CREDITS_V18_HISTORY.md", ".git",
+              "CLAUDE.local.md", "settings.local.json", "learned"}
 
 
 def skip(rel):

@@ -9,6 +9,7 @@
 """
 
 import ctypes
+import math
 import logging
 import sys
 import threading
@@ -23,6 +24,7 @@ GLYPH = {"headset": "\ue7f6", "mouse": "\ue962", "keyboard": "\ue765",  # Segoe 
 BOLT = "\ue945"   # Segoe Fluent Icons 的闪电（LightningBolt），充电时画在数字后面
 ICON_FONTS = ("SegoeIcons.ttf", "segmdl2.ttf")
 TEXT_FONTS = ("seguisb.ttf", "segoeui.ttf", "DejaVuSans.ttf")
+BOLD_FONTS = ("segoeuib.ttf", "seguisb.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans.ttf")
 
 
 # 中文等非拉丁文字：Segoe UI / Bahnschrift 没有这些字，换微软雅黑（Windows 自带），否则会显示成方块
@@ -46,51 +48,193 @@ def _font(names, size):
     return ImageFont.load_default()
 
 
-def render_strip(items, height, scale=1.0, light_taskbar=False):
-    """items: [(kind, 百分比, 是否旧读数, 是否低电量[, 充电状态]), ...] → RGBA 图片。这个函数不依赖 Windows。
-    充电状态：True = 充电中（画闪电），"guess" = 按电量上升推断的可能在充电（闪电画淡一点），其他 = 不画。"""
+BAR_STYLES = ("plain", "pill", "ring", "dial")    # v1.02：图标 + 百分比（默认，v1.01 的样子）/ 胶囊进度条 / 数字环 / 刻度环
+SS = 4                                            # 形状先画大 4 倍再缩小，边缘平滑；文字直接画（字体自己会抗锯齿）
+
+
+def _colors(light_taskbar):
+    return {"text": (0, 0, 0, 255) if light_taskbar else (255, 255, 255, 255),
+            "red": (232, 17, 35, 255),
+            "green": (16, 150, 66, 255) if light_taskbar else (108, 203, 95, 255),
+            # 没电的那段 / 轨道：任务栏文字色的半透明版，深浅任务栏都看得出
+            "faint": (0, 0, 0, 46) if light_taskbar else (255, 255, 255, 64)}
+
+
+def _fraction(pct):
+    return max(0.0, min(1.0, pct / 100)) if isinstance(pct, (int, float)) else 0.0
+
+
+def _shapes(w, h, draw):
+    """在 SS 倍大的透明图上画形状，缩回 w×h。draw(d, k) 里的坐标乘 k。"""
+    big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    draw(big, SS)
+    return big.resize((w, h), Image.LANCZOS)
+
+
+def _layer(size, paint):
+    img = Image.new("RGBA", size, (0, 0, 0, 0))
+    paint(ImageDraw.Draw(img))
+    return img
+
+
+def _text_size(text, font):
+    b = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=font)
+    return b
+
+
+def _draw_text(d, x, cy, text, font, fill):
+    b = d.textbbox((0, 0), text, font=font)
+    d.text((x - b[0], cy - (b[1] + b[3]) / 2), text, font=font, fill=fill)
+    return b[2] - b[0]
+
+
+def _plain(item, height, scale, light):
+    """v1.01 的样子：设备字符图标 + 百分比（+ 闪电）。"""
+    kind, pct, stale, low = item[:4]
+    charging = item[4] if len(item) > 4 else None
+    c = _colors(light)
     size = max(10, round(14 * scale))
-    icon_font, text_font = _font(ICON_FONTS, size), _font(TEXT_FONTS, size)
-    normal = (0, 0, 0) if light_taskbar else (255, 255, 255)
-    red = (232, 17, 35)
-    gap, inner, pad = round(12 * scale), round(4 * scale), round(6 * scale)
-
-    parts, width = [], pad
-    probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-    green = (16, 160, 70) if light_taskbar else (108, 203, 95)
-    for item in items:
-        kind, pct, stale, low = item[:4]
-        charging = item[4] if len(item) > 4 else None
-        glyph = GLYPH.get(kind, GLYPH["mouse"])
-        text = pct if isinstance(pct, str) else f"{pct}%" if pct is not None else "--"
-        gw = probe.textbbox((0, 0), glyph, font=icon_font)[2]
-        tf = _font_for(text, TEXT_FONTS, size) if _needs_cjk(text) else text_font
-        tb = probe.textbbox((0, 0), text, font=tf)
-        color = red if low else normal
-        alpha = 130 if stale else 255  # 休眠时的旧读数变暗
-        bolt = None
-        if charging and not stale:
-            bw = probe.textbbox((0, 0), BOLT, font=icon_font)[2]
-            bolt = (bw, green + (150 if charging == "guess" else 255,))
-        parts.append((width, glyph, gw, text, tb, color + (alpha,), bolt, tf))
-        width += gw + inner + tb[2] + gap + ((bolt[0] + round(2 * scale)) if bolt else 0)
-    width = max(1, width - gap + pad)
-
-    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    icon_font = _font(ICON_FONTS, size)
+    text = pct if isinstance(pct, str) else f"{pct}%" if pct is not None else "--"
+    tf = _font_for(text, TEXT_FONTS, size)
+    glyph = GLYPH.get(kind, GLYPH["mouse"])
+    gw = _text_size(glyph, icon_font)[2]
+    tb = _text_size(text, tf)
+    inner = round(4 * scale)
+    bolt_w = _text_size(BOLT, icon_font)[2] + round(2 * scale) if charging and not stale else 0
+    w = gw + inner + tb[2] + bolt_w
+    img = Image.new("RGBA", (max(1, w), height), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    for x, glyph, gw, text, tb, color, bolt, tf in parts:
-        gb = d.textbbox((0, 0), glyph, font=icon_font)
-        d.text((x, (height - (gb[3] - gb[1])) / 2 - gb[1]), glyph, font=icon_font, fill=color)
-        d.text((x + gw + inner, (height - (tb[3] - tb[1])) / 2 - tb[1]), text, font=tf, fill=color)
-        if bolt:
-            bb = d.textbbox((0, 0), BOLT, font=icon_font)
-            d.text((x + gw + inner + tb[2] + round(2 * scale), (height - (bb[3] - bb[1])) / 2 - bb[1]),
-                   BOLT, font=icon_font, fill=bolt[1])
+    color = c["red"] if low else c["text"]
+    cy = height / 2
+    gb = d.textbbox((0, 0), glyph, font=icon_font)
+    d.text((0, cy - (gb[1] + gb[3]) / 2), glyph, font=icon_font, fill=color)
+    d.text((gw + inner, cy - (tb[1] + tb[3]) / 2), text, font=tf, fill=color)
+    if bolt_w:
+        bb = d.textbbox((0, 0), BOLT, font=icon_font)
+        green = c["green"][:3] + ((150 if charging == "guess" else 255),)
+        d.text((gw + inner + tb[2] + round(2 * scale), cy - (bb[1] + bb[3]) / 2), BOLT, font=icon_font, fill=green)
+    return img
+
+
+def _pill(item, height, scale, light):
+    """胶囊进度条：整个胶囊就是电量条，填满多少 = 电量多少，图标和数字在胶囊里。"""
+    kind, pct, stale, low = item[:4]
+    charging = item[4] if len(item) > 4 else None
+    c = _colors(light)
+    f = _fraction(pct)
+    size = max(9, round(13 * scale))
+    icon_font = _font(ICON_FONTS, size)
+    text = pct if isinstance(pct, str) else f"{pct}%" if pct is not None else "--"
+    tf = _font_for(text, BOLD_FONTS, size)
+    glyph = GLYPH.get(kind, GLYPH["mouse"])
+    gw, tw = _text_size(glyph, icon_font)[2], _text_size(text, tf)[2]
+    bolt = charging and not stale
+    bw = _text_size(BOLT, icon_font)[2] + round(2 * scale) if bolt else 0
+    h = min(height - 2, round(24 * scale))
+    lp, rp, inner = round(9 * scale), round(11 * scale), round(5 * scale)
+    w = lp + gw + inner + tw + bw + rp
+    fill = c["red"] if low else c["green"]
+
+    def paint(big, k):
+        ImageDraw.Draw(big).rounded_rectangle([0, 0, w * k - 1, h * k - 1], radius=h * k / 2, fill=c["faint"])
+        if f > 0:
+            full = _layer(big.size, lambda t: t.rounded_rectangle([0, 0, w * k - 1, h * k - 1], radius=h * k / 2, fill=fill))
+            cut = Image.new("L", big.size, 0)
+            ImageDraw.Draw(cut).rectangle([0, 0, round(w * k * f), h * k], fill=255)
+            full.putalpha(ImageChops.multiply(full.getchannel("A"), cut))
+            big.alpha_composite(full)
+    img = Image.new("RGBA", (w, height), (0, 0, 0, 0))
+    top = (height - h) // 2
+    img.alpha_composite(_shapes(w, h, paint), (0, top))
+    # 文字压在颜色上用白字；浅色任务栏上电量少（文字大多在浅灰底上）时用黑字
+    ink = (255, 255, 255, 255) if not light or f >= 0.5 else c["text"]
+    d = ImageDraw.Draw(img)
+    cy = top + h / 2
+    _draw_text(d, lp, cy, glyph, icon_font, ink)
+    _draw_text(d, lp + gw + inner, cy, text, tf, ink)
+    if bolt:
+        _draw_text(d, lp + gw + inner + tw + round(2 * scale), cy, BOLT, icon_font, ink)
+    return img
+
+
+def _round(item, height, scale, light, ticks):
+    """数字环：环里写电量数字；刻度环：12 格刻度（每格约 8%），中间是设备图标。"""
+    kind, pct, stale, low = item[:4]
+    charging = item[4] if len(item) > 4 else None
+    c = _colors(light)
+    f = _fraction(pct)
+    dia = min(height - 4, round((34 if ticks else 30) * scale))
+    fill = c["red"] if low else c["green"]
+    sw = 3.2 * scale
+
+    def paint(big, k):
+        r, w_ = dia * k / 2, sw * k
+        if not ticks:
+            box = [w_ / 2, w_ / 2, dia * k - w_ / 2, dia * k - w_ / 2]
+            ImageDraw.Draw(big).ellipse(box, outline=c["faint"], width=round(w_))
+            if f > 0:
+                big.alpha_composite(_layer(big.size, lambda t: t.arc(box, -90, -90 + 360 * max(f, .03), fill=fill, width=round(w_))))
+            return
+        lit = max(1, round(f * 12)) if isinstance(pct, (int, float)) else 0
+        d = ImageDraw.Draw(big)
+        for i in range(12):                               # 从左下（-225°）到右下（+45°），下面留一个口
+            a = math.radians(-225 + i * 270 / 11)
+            p1 = (r + math.cos(a) * r * .76, r + math.sin(a) * r * .76)     # 刻度短一点，不压到中间的数字
+            p2 = (r + math.cos(a) * (r - .8 * k), r + math.sin(a) * (r - .8 * k))
+            d.line([p1, p2], fill=fill if i < lit else c["faint"], width=round(2.2 * scale * k))
+    ring = _shapes(dia, dia, paint)
+    text = pct if isinstance(pct, str) else str(pct) if pct is not None else "--"
+    tf = _font_for(text, BOLD_FONTS, max(8, round((11.5 if len(text) > 2 else 12.5) * scale)))
+    icon_font = _font(ICON_FONTS, max(8, round(11 * scale)))
+    bolt = charging and not stale
+    bw = _text_size(BOLT, icon_font)[2] + round(2 * scale) if bolt else 0
+    img = Image.new("RGBA", (dia + bw, height), (0, 0, 0, 0))
+    top = (height - dia) // 2
+    img.alpha_composite(ring, (0, top))
+    d = ImageDraw.Draw(img)
+    if ticks:                                             # 刻度环中间是设备图标（用户要的），电量看亮了几格
+        text, tf = GLYPH.get(kind, GLYPH["mouse"]), _font(ICON_FONTS, max(8, round(14 * scale)))
+    b = d.textbbox((0, 0), text, font=tf)
+    cy = top + dia / 2 + (scale * .5 if ticks else 0)
+    d.text((dia / 2 - (b[0] + b[2]) / 2, cy - (b[1] + b[3]) / 2), text, font=tf, fill=c["red"] if low else c["text"])
+    if bolt:
+        _draw_text(d, dia + round(2 * scale), top + dia / 2, BOLT, icon_font, c["green"])
+    return img
+
+
+def render_strip(items, height, scale=1.0, light_taskbar=False):
+    """items: [(kind, 百分比, 是否旧读数, 是否低电量[, 充电状态[, 样子]]), ...] → RGBA 图片。这个函数不依赖 Windows。
+    充电状态：True = 充电中（画闪电），"guess" = 按电量上升推断的可能在充电（闪电画淡一点），其他 = 不画。
+    样子（v1.02）：plain 图标 + 百分比（默认，和 v1.01 一样）/ pill 胶囊进度条 / ring 数字环 / dial 刻度环。"""
+    pad, gap = round(6 * scale), round(10 * scale)
+    parts = []
+    for item in items:
+        style = item[5] if len(item) > 5 else None
+        if style == "pill":
+            part = _pill(item, height, scale, light_taskbar)
+        elif style in ("ring", "dial"):
+            part = _round(item, height, scale, light_taskbar, ticks=style == "dial")
+        else:
+            part = _plain(item, height, scale, light_taskbar)
+        if item[2]:                                       # 休眠时的旧读数变暗
+            part.putalpha(part.getchannel("A").point(lambda v: v * 130 // 255))
+        parts.append(part)
+    width = max(1, pad * 2 + sum(p.width for p in parts) + gap * max(0, len(parts) - 1))
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    x = pad
+    for part in parts:
+        img.alpha_composite(part, (x, 0))
+        x += part.width + gap
     return img
 
 
 def _premultiplied_bgra(img):
     """UpdateLayeredWindow 需要"预乘 alpha"的 BGRA 像素。"""
+    try:
+        return img.tobytes("raw", "BGRa")      # Pillow 自带的预乘打包，比下面三次 multiply 快 3–4 倍（面板动画每帧都要）
+    except ValueError:                          # 很老的 Pillow 没有这个打包方式
+        pass
     r, g, b, a = img.split()
     r, g, b = (ImageChops.multiply(c, a) for c in (r, g, b))
     return Image.merge("RGBA", (b, g, r, a)).tobytes()
@@ -154,6 +298,11 @@ if sys.platform == "win32":
     user32.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
     user32.FindWindowExW.restype = wintypes.HWND
     user32.SetParent.argtypes = [wintypes.HWND, wintypes.HWND]
+    user32.LoadCursorW.argtypes = [wintypes.HINSTANCE, ctypes.c_void_p]
+    user32.LoadCursorW.restype = wintypes.HANDLE
+    user32.SetCursor.argtypes = [wintypes.HANDLE]
+    user32.SetCursor.restype = wintypes.HANDLE
+    IDC_ARROW, IDC_HAND = 32512, 32649
     user32.SetParent.restype = wintypes.HWND
     user32.GetParent.argtypes = [wintypes.HWND]
     user32.GetParent.restype = wintypes.HWND
@@ -252,6 +401,9 @@ class TaskbarWidget:
             wc.lpfnWndProc = self._proc
             wc.hInstance = kernel32.GetModuleHandleW(None)
             wc.lpszClassName = self.CLASS_NAME
+            # 一定要给窗口类一个光标：不给的话鼠标移进窗口时 Windows 不换光标，
+            # 会一直停在之前的样子（比如程序刚启动时的“箭头 + 转圈”），看起来像卡住了
+            wc.hCursor = user32.LoadCursorW(None, IDC_ARROW)
             user32.RegisterClassExW(ctypes.byref(wc))
             self.ok = self._create()
         except Exception:
