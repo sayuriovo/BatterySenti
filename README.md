@@ -2,9 +2,9 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-<img src="docs/images/taskbar.png" alt="Battery levels on the taskbar, with desktop cards" width="456">
+<img src="docs/images/taskbar.png" alt="Battery levels on the taskbar, with desktop cards" width="453"> <img src="docs/images/panel-en.png" alt="Battery panel opened from the tray icon" width="412">
 
-<img src="docs/images/settings-en.png" alt="Settings window" width="746">
+<img src="docs/images/settings-en.png" alt="Settings window" width="760">
 
 BatterySenti is a small Windows tray app that puts the battery level of your wireless mice, headsets, keyboards and controllers on the taskbar, so you don't have to open each vendor's software to check.
 

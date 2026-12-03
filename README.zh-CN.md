@@ -2,9 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-<img src="docs/images/taskbar.png" alt="任务栏上的电量和桌面卡片" width="456">
-
-<img src="docs/images/settings-zh.png" alt="设置窗口" width="748">
+<img src="docs/images/taskbar.png" alt="任务栏上的电量和桌面卡片" width="453"> <img src="docs/images/panel-zh.png" alt="点托盘图标弹出的电量面板" width="412">
 
 BatterySenti 是一个 Windows 托盘小程序，把无线鼠标、耳机、键盘、手柄的电量放在任务栏上，不用打开各家的驱动软件也能看到。
 
