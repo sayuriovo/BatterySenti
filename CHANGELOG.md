@@ -13,7 +13,7 @@
 - **battery-adapt skill** for Claude Code / claude.ai in `.claude/skills/battery-adapt/`.
 - Fixed: the busy cursor kept spinning while the panel was open.
 - Fixed: a thin see-through line at the bottom of the battery panel.
-- Fixed: built-in device names such as "ZOWIE DW 系列" now show in English in the English interface.
+- Built-in device names show only brand + model in English, in both languages (for example "ZOWIE DW", "Razer Viper V3 Pro (wireless)").
 
 ## v1.01 (2026-11-27)
 
@@ -35,7 +35,7 @@
 - 新增给 Claude Code / claude.ai 用的 **battery-adapt skill**，在 `.claude/skills/battery-adapt/`。
 - 修复：打开面板时鼠标光标一直转圈。
 - 修复：电量面板底部有一条透明的细缝，能看到桌面。
-- 修复：英文界面里内置的设备名（比如“ZOWIE DW 系列”）现在显示英文。
+- 内置的设备名中英文界面都只显示英文的品牌 + 型号（比如“ZOWIE DW”“Razer Viper V3 Pro (wireless)”），不再带“系列”“（有线）”这类中文。
 
 ## v1.01（2026-11-27）
 

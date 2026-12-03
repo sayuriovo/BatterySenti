@@ -37,7 +37,7 @@ BatterySenti 是一个 Windows 托盘小程序，把无线鼠标、耳机、键�
 - Razer BlackShark V3 Pro
 - Razer Viper V4 Pro
 - Scyrox Turbo 8K（按芯片方案识别，和官方驱动显示一致）
-- ZOWIE DW 系列（能读到；是按电压换算的，准不准还在观察）
+- ZOWIE DW（能读到；是按电压换算的，准不准还在观察）
 
 插线的 Xbox 手柄不显示：插线时 Windows 给的电池信息不可信。
 

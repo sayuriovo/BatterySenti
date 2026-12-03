@@ -168,8 +168,8 @@ class Api:
                 vidpid = f"{st['vid']}:{st['pid']}" if st.get("vid") else ""
                 my_devices.append({
                     "id": st["id"], "kind": st.get("kind", "device"),
-                    # 托盘程序存的是写状态那一刻的语言；品牌协议等程序里写的名字按设置窗口现在的语言再换一次（v1.02）
-                    "name": tr(st["name"], name_en(st["name"])) if st.get("source") in ("family", "extra", "engine", "hid") else st["name"],
+                    # 品牌协议等程序里写的名字：中英文都只显示品牌 + 型号（英文），和托盘程序一样（v1.02）
+                    "name": name_en(st["name"]) if st.get("source") in ("family", "extra", "engine", "hid") else st["name"],
                     "source": st["origin"] if st.get("origin") in ("community", "learned") else st["source"],
                     "chip": bool(st.get("chip")), "vidpid": vidpid, "ready": True, "problem": None,
                     "present": bool(st.get("present")), "pct": st.get("pct"),
