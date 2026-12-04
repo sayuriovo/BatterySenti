@@ -55,10 +55,10 @@ def tray_icon(size, percent, low_threshold=20, light=False):
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     small = size <= 20
     fg, track, _ = colors(light)
-    r = big * 0.42
-    w = round(big * (0.13 if small else 0.11))
+    r = big * 0.49              # v1.03：环贴满整个图标（以前 0.42 再往里缩半个环宽，任务栏里显得小）
+    w = round(big * (0.14 if small else 0.12))
     c = big / 2
-    box = [c - r + w / 2, c - r + w / 2, c + r - w / 2, c + r - w / 2]
+    box = [c - r, c - r, c + r, c + r]      # PIL 的 arc 是从外框往里画 width，外框就是环的外边
     # 半透明的颜色要画在单独一层再叠上去：ImageDraw 直接画会把像素整个换掉，不是叠加
     layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     ImageDraw.Draw(layer).arc(box, 0, 360, fill=track, width=w)
@@ -69,7 +69,7 @@ def tray_icon(size, percent, low_threshold=20, light=False):
         ImageDraw.Draw(layer).arc(box, -90, -90 + 360 * max(p, MIN_ARC) / 100,
                                   fill=color_for(p, low_threshold, light), width=w)
         img.alpha_composite(layer)
-    mw, mh = big * (0.24 if small else 0.21), big * (0.40 if small else 0.36)
+    mw, mh = big * (0.32 if small else 0.29), big * (0.52 if small else 0.48)
     layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     ImageDraw.Draw(layer).rounded_rectangle([c - mw / 2, c - mh / 2, c + mw / 2, c + mh / 2], radius=mw / 2,
                                             fill=fg if percent is not None else track)

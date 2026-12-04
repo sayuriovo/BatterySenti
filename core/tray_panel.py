@@ -174,8 +174,8 @@ def render_chrome(layout, rows, pinned_count):
     # 分隔线用不透明的颜色（墨色 16% 叠在底板上算好的）。ImageDraw 在 RGBA 图上是直接替换像素，不会混合：
     # v1.02 第一次发布时这里用了半透明的 (25, 25, 25, 41)，这条线就变成半透明的，能透出桌面壁纸。
     d.line([s(PAD), fy, layout.w - s(PAD), fy], fill=LINE, width=max(1, s(1)))
-    foot = tr(f"任务栏上 {pinned_count} 台  │  点卡片放进 / 拿出任务栏  │  Esc 收起",
-              f"{pinned_count} on taskbar  │  Click a card to add / remove  │  Esc to close")
+    foot = tr(f"任务栏上 {pinned_count} 台  │  点卡片显示 / 隐藏  │  Esc 收起",
+              f"{pinned_count} on taskbar  │  Click a card to show / hide  │  Esc to close")
     d.text((s(PAD), fy + s(12)), foot, font=_label_font(foot, s(11.5)), fill=INK2)
     return img
 
@@ -240,6 +240,12 @@ class Fader:
     def __init__(self, img, max_blur):
         self.sharp, self.max_blur = img, max(max_blur, 0.01)
         self._blurred = None
+
+    def warm(self):
+        """先把模糊版算好（面板关着时做），打开时第一帧就不用再算。"""
+        if self._blurred is None:
+            self._blurred = _fade(self.sharp, 1.0, self.max_blur)
+        return self
 
     def at(self, opacity, blur):
         if blur <= 0.3 and opacity >= 1:
@@ -331,6 +337,44 @@ class Motion:
         return (chrome_o, (1 - chrome_o) * 8 * L.scale), states, t >= self.duration
 
 
+def style_mix(fly_p):
+    """飞的卡片从“桌面卡片的样子”换成“面板的样子”的比例（v1.03）：
+    以前飞到一半一下子换，看着会闪一下；现在在 30%–70% 这一段慢慢交叉淡过去。"""
+    k = _clip((fly_p - .3) / .4)
+    return k * k * (3 - 2 * k)
+
+
+def chrome_key(layout, rows, pinned_count):
+    """底板长什么样只看这些：缩放、几台、分隔在哪、任务栏上几台、语言。"""
+    return (layout.scale, len(rows), divider_index(rows), pinned_count, lang())
+
+
+def frozen_order(old_rows, new_rows):
+    """面板开着时电量更新了：行的顺序和“在不在桌面”分组都保持打开时的样子（v1.03）。
+    以前点掉一台设备的桌面卡片后，它会换到“未在桌面显示”那一组，面板整个关掉重开，看着像闪了一下。
+    设备多了 / 少了返回 None（这时才需要重新打开）。"""
+    new = {r["id"]: r for r in new_rows}
+    if set(new) != {r["id"] for r in old_rows} or len(new) != len(new_rows):
+        return None
+    return [dict(new[r["id"]], on_desktop=r["on_desktop"]) for r in old_rows]
+
+
+_fine_on = False
+
+
+def _fine_timer(on):
+    """动画期间把 Windows 计时器精度调到 1 毫秒（timeBeginPeriod），结束就还回去，平时不多耗电。"""
+    global _fine_on
+    if sys.platform != "win32" or on == _fine_on:
+        return
+    try:
+        winmm = ctypes.WinDLL("winmm")
+        (winmm.timeBeginPeriod if on else winmm.timeEndPeriod)(1)
+        _fine_on = on
+    except (OSError, AttributeError):
+        pass
+
+
 # ---------------------------------------------------------------- Windows 窗口
 if sys.platform == "win32":
     from .taskbar_widget import (TaskbarWidget, kernel32, user32, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_POPUP,
@@ -390,7 +434,7 @@ class TrayPanel(TaskbarWidget):
         self.closed_at = 0.0
         self.pin_anim = {}          # 设备 id → (开始时间, 动画结束后的固定状态)
         self.rows, self.layout = [], None
-        self._chrome, self._chrome_key, self._cards = None, None, {}
+        self._chromes, self._cards = {}, {}   # 底板 / 卡片缓存（v1.03：关面板也留着，下次打开直接用）
         self._desk_dark, self._flow_on = True, True
         self.pos = (0, 0)
         self._timer = 0
@@ -413,6 +457,10 @@ class TrayPanel(TaskbarWidget):
             return self._fail(f"创建面板窗口失败，错误码 {ctypes.GetLastError()}")
         self.hwnd = hwnd
         log.info("托盘面板窗口已创建")
+        try:
+            self._prewarm()                 # 第一次打开前就把底板和卡片画好
+        except Exception:
+            log.exception("面板预先绘制失败")
         return True
 
     # ----- 打开 / 收起 -----
@@ -441,13 +489,10 @@ class TrayPanel(TaskbarWidget):
         self.rows = self.get_items()
         scale = self._scale()
         self.layout = Layout(self.rows, scale, divider_index(self.rows))
-        self._chrome_key, self._cards = None, {}
         self._desk_dark = not dw._light_taskbar()        # 读注册表：每次打开读一次，不每帧读
         self._flow_on = dw._animations_enabled()
-        for i, r in enumerate(self.rows):               # 动画开始前把要用到的卡片都画好，飞到一半换样子时不卡
-            self._static_card(r)
-            if r["on_desktop"]:
-                self._static_card(r, self._desk_dark, False)
+        self._warm(self.layout, self.rows)               # 平时关着时已经画好了，这里基本都是直接拿缓存
+        _fine_timer(True)
         area = wintypes.RECT()
         user32.SystemParametersInfoW(SPI_GETWORKAREA, 0, ctypes.byref(area), 0)
         m = round(12 * scale)
@@ -477,7 +522,7 @@ class TrayPanel(TaskbarWidget):
         user32.KillTimer(self.hwnd, WATCH_TIMER)
         if animate and self._animations():
             desk = None
-            if self.flying:
+            if self.flying and not self._desk_changed():   # 开着时点掉 / 放回了桌面卡片：桌面那边已经不一样了，不飞回去，只淡出
                 rects = self._desk_rects_cached()
                 desk = [(x - self.pos[0], y - self.pos[1], w, h) for x, y, w, h in rects] or None
             self.motion = Motion(self.layout, self.rows, desk, opening=False)
@@ -485,6 +530,13 @@ class TrayPanel(TaskbarWidget):
             self._set_timer()
             return
         self._finish_hide()
+
+    def _desk_changed(self):
+        try:
+            now = [r["id"] for r in self.get_items() if r["on_desktop"]]
+        except Exception:
+            return True
+        return now != [r["id"] for r in self.rows if r["on_desktop"]]
 
     def _desk_rects_cached(self):
         """收起时桌面卡片已经被藏起来了（IsWindowVisible 是假），按它记下的位置算。"""
@@ -503,39 +555,75 @@ class TrayPanel(TaskbarWidget):
             self.desktop.suspend(False)
         user32.ShowWindow(self.hwnd, 0)
         self._set_timer()
+        _fine_timer(False)
 
-    def _static_card(self, row, dark=None, corner=None):
-        """不动的卡片画一次就缓存起来（每次打开面板清空）。"""
-        key = (row["item"], card_dark(row["pinned"]) if dark is None else dark, corner)
+    def _static_card(self, row, dark=None, corner=None, layout=None):
+        """不动的卡片画一次就缓存起来（v1.03：关面板也不清，电量 / 名字 / 缩放变了才是新的一张）。"""
+        L = layout or self.layout
+        dark = card_dark(row["pinned"]) if dark is None else dark
+        key = (L.scale, row["item"], dark, corner)
         if key not in self._cards:
-            self._cards[key] = render_card(self.layout, row, dark=dark, corner=corner)
+            if len(self._cards) > 96:       # 电量一直在变，旧的扔掉
+                self._cards.clear()
+            self._cards[key] = render_card(L, row, dark=dark, corner=corner)
         return self._cards[key]
+
+    def _chrome_for(self, L, rows):
+        pinned = sum(1 for r in rows if r["pinned"])
+        key = chrome_key(L, rows, pinned)
+        if key not in self._chromes:        # 画一次 15–20 毫秒，模糊版再 5 毫秒左右
+            if len(self._chromes) > 16:
+                self._chromes.clear()
+            self._chromes[key] = Fader(render_chrome(L, rows, pinned), 8 * L.scale).warm()
+        return self._chromes[key]
+
+    def _warm(self, L, rows):
+        """打开要用到的东西都先画好：底板（含模糊版）、每张卡片的面板样子；在桌面上的再画一份桌面样子（飞的时候用），
+        再把点一下之后的样子也画好（放进 / 拿出时不卡）。"""
+        self._chrome_for(L, rows)
+        desk_dark = getattr(self, "_desk_dark", True)
+        for r in rows:
+            self._static_card(r, layout=L)
+            self._static_card(r, card_dark(not r["pinned"]), layout=L)
+            if r["on_desktop"]:
+                self._static_card(r, desk_dark, False, layout=L)
 
     def _prewarm(self):
         """充电中的设备：面板尺寸的等高线带趁面板关着时在后台先算好（约 0.2–0.4 秒）。
         不然第一次打开时才开始算，后台线程会和飞入动画抢 CPU，动画就掉帧。"""
         cs = self._scale() * CARD_ZOOM
         w, h = max(1, round(264 * cs)), max(1, round(48 * cs))
-        for r in self.get_items():
+        rows = self.get_items()
+        for r in rows:
             _kind, name, _value, stale, _low, charging = r["item"]
             if charging and not stale:
                 seed, style = dw.contour_choice(name)
                 dw._strip_alpha(w, h, seed, cs, False, style)
+        # v1.03：底板和卡片也趁关着先画好。以前每次打开都重画（约 40 毫秒），第一帧卡一下，飞入就掉帧
+        self._desk_dark = not dw._light_taskbar()
+        self._warm(Layout(rows, self._scale(), divider_index(rows)), rows)
 
     # ----- 画 -----
     def _draw(self):
         L, rows = self.layout, self.rows
         now = time.monotonic()
-        pinned = sum(1 for r in rows if r["pinned"])
-        key = (id(L), pinned, lang(), tuple(r["id"] for r in rows))
-        if self._chrome_key != key:      # 底板只在打开、换语言、放进 / 拿出设备时重画（画一次要 15–20 毫秒）
-            self._chrome, self._chrome_key = Fader(render_chrome(L, rows, pinned), 8 * L.scale), key
+        chrome = self._chrome_for(L, rows)
         cards = []
-        flying = set(self.motion.fly_idx) if self.motion and self.motion.fly_progress(now - self.t0) < .5 else set()
+        mix = style_mix(self.motion.fly_progress(now - self.t0)) if self.motion and self.motion.desk else 1.0
+        flying = set(self.motion.fly_idx) if mix < 1 else set()
         for i, r in enumerate(rows):
             wipe, dark = None, None
-            if i in flying:             # 还在桌面那一半路上：用桌面卡片的样子（深浅跟任务栏），过了一半再换成面板的样子
-                dark = self._desk_dark
+            flowing = self._flow_on and bool(r["item"][5]) and not r["item"][3]
+            if i in flying:             # 飞的路上：桌面卡片的样子（深浅跟任务栏）慢慢交叉淡成面板的样子
+                fl = now if flowing else 0.0
+                desk = (render_card(L, r, flow=fl, dark=self._desk_dark, corner=False) if flowing
+                        else self._static_card(r, self._desk_dark, False))
+                if mix <= 0:
+                    cards.append(desk)
+                    continue
+                panel = render_card(L, r, flow=fl) if flowing else self._static_card(r)
+                cards.append(Image.blend(desk, panel, mix))
+                continue
             if r["id"] in self.pin_anim:
                 start, target = self.pin_anim[r["id"]]
                 p = (now - start) / PIN_ANIM
@@ -543,18 +631,16 @@ class TrayPanel(TaskbarWidget):
                 dark = card_dark(target) if p >= .36 else card_dark(not target)
                 if p >= 1:
                     del self.pin_anim[r["id"]]
-            corner = False if i in flying else None
-            flowing = self._flow_on and bool(r["item"][5]) and not r["item"][3]
             if wipe or flowing:
-                cards.append(render_card(L, r, flow=now if flowing else 0.0, wipe=wipe, dark=dark, corner=corner))
+                cards.append(render_card(L, r, flow=now if flowing else 0.0, wipe=wipe, dark=dark))
                 continue
-            cards.append(self._static_card(r, dark, corner))
+            cards.append(self._static_card(r, dark))
         done = True
         if self.motion:
             chrome_state, states, done = self.motion.at(now - self.t0)
         else:
             chrome_state, states = (1.0, 0.0), [(x, y, w, h, 1.0, 0.0) for x, y, w, h in L.cards]
-        frame = compose(L, self._chrome, cards, chrome_state, states)
+        frame = compose(L, chrome, cards, chrome_state, states)
         self._blit(frame)
         if self.motion and done:
             opening = self.motion.opening
@@ -570,8 +656,8 @@ class TrayPanel(TaskbarWidget):
     def _set_timer(self):
         interval = 0
         if self.motion is not None or self.pin_anim:
-            interval = 10                   # 打开 / 收起 / 固定：Windows 计时器按 15.6 毫秒一跳，要 10 才是每跳一帧（约 64 帧）；
-                                            # 写 16 会被凑到两跳 = 31 毫秒，只有 32 帧，看起来掉帧
+            interval = 16                   # 打开 / 收起 / 固定：约 60 帧。v1.03 起动画期间把系统计时器精度调到 1 毫秒
+                                            # （_fine_timer），16 就是真的 16；以前默认 15.6 毫秒一跳，帧间隔忽长忽短
         elif self.open and self._busy():
             interval = 33                   # 只有等高线在流：约 30 帧就够顺
         if interval == self._timer:
@@ -595,12 +681,12 @@ class TrayPanel(TaskbarWidget):
                 if not self.open:
                     self._prewarm()
                 elif self.motion is None:
-                    old = [r["id"] for r in self.rows]
-                    self.rows = self.get_items()
-                    if [r["id"] for r in self.rows] != old:
+                    rows = frozen_order(self.rows, self.get_items())
+                    if rows is None:                       # 多了 / 少了设备：重新打开
                         self._hide(animate=False)
                         self._show()
                     else:
+                        self.rows = rows
                         self._draw()
                 return 0
             if msg == WM_TIMER and wparam == ANIM_TIMER:

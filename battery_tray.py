@@ -781,25 +781,36 @@ class Monitor:
         """面板上点了什么（面板窗口线程里调用）。"""
         if action == "pin":
             # 点一台设备 = 把它放进 / 拿出任务栏电量条（托盘左边显示电量的那一条）
+            # v1.03：桌面卡片跟着一起放进 / 拿出（以前只动任务栏，点成深色后桌面卡片还在）
             hidden = set(self.settings.get("taskbar_hidden", []))
+            desk_hidden = set(self.settings.get("desktop_hidden", []))
             changes = {}
             if not self.settings.get("taskbar_widget"):    # 电量条整个关着：点了就打开，只放这一台
                 hidden = {d["id"] for d in self.devices if d["id"] != dev_id}
                 changes["taskbar_widget"] = True
-            else:
-                hidden ^= {dev_id}
+                desk_hidden.discard(dev_id)
+            elif dev_id in hidden:                          # 放回去
+                hidden.discard(dev_id)
+                desk_hidden.discard(dev_id)
+            else:                                           # 拿出来
+                hidden.add(dev_id)
+                desk_hidden.add(dev_id)
             changes["taskbar_hidden"] = sorted(hidden)
+            changes["desktop_hidden"] = sorted(desk_hidden)
             self.settings.update(changes)
             try:
                 from core.settings import save_settings
                 saved = save_settings(dict(load_settings(), **changes))
                 self.settings_time = settings_mtime()      # 自己写的，不用再整个重读一遍
                 self.settings["taskbar_hidden"] = saved["taskbar_hidden"]
+                self.settings["desktop_hidden"] = saved.get("desktop_hidden", changes["desktop_hidden"])
             except OSError:
                 log.exception("保存任务栏设备失败")
             self.ensure_widget()
             if self.widget:
                 self.widget.refresh()
+            if getattr(self, "desktop", None):
+                self.desktop.refresh()
             if getattr(self, "panel", None):
                 self.panel.refresh()
         elif action == "refresh":
@@ -1083,7 +1094,7 @@ def builtin_name(dev):
 SOURCE_NAMES = {"community": "共享适配", "protocol": "抓包配置", "bluetooth": "蓝牙", "hid": "HID 标准电量", "family": "品牌协议", "extra": "品牌协议", "engine": "BatteryHub", "manual": "手动估算", "learned": "抓包学习"}
 
 
-VERSION = "v1.02"
+VERSION = "v1.03"
 
 
 def environment_ok():

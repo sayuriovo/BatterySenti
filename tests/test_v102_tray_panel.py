@@ -54,8 +54,11 @@ class PanelRows(unittest.TestCase):
             cs.save_settings = lambda d: saved.update(d) or clean(d)
             m.panel_action("pin", "b")
             self.assertEqual(m.settings["taskbar_hidden"], ["b"])
+            self.assertEqual(m.settings["desktop_hidden"], ["b"])           # v1.03：桌面卡片一起拿掉
+            self.assertFalse(m.on_desktop(next(d for d in m.devices if d["id"] == "b")))
             m.panel_action("pin", "b")
             self.assertEqual(m.settings["taskbar_hidden"], [])
+            self.assertEqual(m.settings["desktop_hidden"], [])               # 放回去时桌面卡片也回来
             m.settings["taskbar_widget"] = False                             # 电量条关着：点了就打开，只放这一台
             m.panel_action("pin", "c")
             self.assertTrue(saved["taskbar_widget"])

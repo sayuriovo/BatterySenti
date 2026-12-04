@@ -2,6 +2,10 @@
 
 **English** below · 中文在后面
 
+## v1.03 (2026-12-04)
+
+- Fixed some known issues.
+
 ## v1.02 (2026-12-03)
 
 - **Battery panel**: left-click the tray icon to open a panel with every device. Desktop cards fly into the panel (the animation can be turned off). Click a device to add it to the taskbar battery bar or take it off; devices on the bar show as white cards.
@@ -23,6 +27,10 @@
 - Fixes carried over from v0.73: contour style on desktop cards, pinned dependency versions, SHA-256 check for the bundled BatteryHub.exe.
 
 ---
+
+## v1.03（2026-12-04）
+
+- 修复了一些已知的问题。
 
 ## v1.02（2026-12-03）
 

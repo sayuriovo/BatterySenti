@@ -53,7 +53,7 @@ class NoteFollowsLanguage(unittest.TestCase):
 class TrayIconColors(unittest.TestCase):
     """托盘图标（v1.02 起是鼠标 + 电量环，透明底）：正常绿、低电量红、没读到只有淡淡的底环。
     环从 12 点钟方向顺时针走：右边那一点（3 点钟）在 25% 以上才有颜色，左边那一点（9 点钟）要 75% 以上。"""
-    RIGHT, LEFT, MOUSE = (52, 32), (12, 32), (32, 32)
+    RIGHT, LEFT, MOUSE = (60, 32), (4, 32), (32, 32)   # v1.03 环贴满图标，环在离边 4 像素左右
 
     def px(self, pct, at, light=False, low=20):
         from core.icon import tray_icon
@@ -65,7 +65,7 @@ class TrayIconColors(unittest.TestCase):
         self.assertGreater(a, 200)
 
     def test_low_is_red(self):
-        r, g, b, a = self.px(15, (35, 12))                   # 15%：只走到 12 点钟右边一点
+        r, g, b, a = self.px(15, (36, 4))                   # 15%：只走到 12 点钟右边一点
         self.assertGreater(r, 180)
         self.assertLess(g, 120)
         r, g, b, a = self.px(30, self.RIGHT, low=40)         # 红不红跟着提醒线走

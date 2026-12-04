@@ -9,6 +9,7 @@
 """
 
 import ctypes
+from functools import lru_cache
 import math
 import logging
 import sys
@@ -39,7 +40,10 @@ def _font_for(text, names, size):
     return _font(CJK_FONTS + tuple(names), size) if _needs_cjk(text) else _font(names, size)
 
 
+@lru_cache(maxsize=64)
 def _font(names, size):
+    """按名字找字体（v1.03 起缓存：微软雅黑 .ttc 很大，每次都重新打开，第一次打开面板时会卡一下）。"""
+    names = tuple(names)
     for n in names:
         try:
             return ImageFont.truetype(n, size)
