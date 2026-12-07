@@ -33,7 +33,15 @@ def tell_user(message, title="BatterySenti", error=False):
 
 
 def report_crash(exc):
-    """启动失败时：错误写进 logs/crash.log，并弹窗告诉用户原因。"""
+    """启动失败或运行中崩溃：从源码运行缺依赖时提示怎么装；其他情况交给 core/crash_report.py
+    （写 logs/crash.log + 弹 BatterySenti 的报错窗口，v1.04）。"""
+    if not (isinstance(exc, ImportError) and not FROZEN):
+        try:
+            from core import crash_report
+            crash_report.handle(type(exc), exc, exc.__traceback__)
+            return
+        except Exception:
+            pass        # 报错窗口模块本身坏了：退回到下面的旧做法
     text = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
     try:
         ensure_dirs()
@@ -1094,7 +1102,7 @@ def builtin_name(dev):
 SOURCE_NAMES = {"community": "共享适配", "protocol": "抓包配置", "bluetooth": "蓝牙", "hid": "HID 标准电量", "family": "品牌协议", "extra": "品牌协议", "engine": "BatteryHub", "manual": "手动估算", "learned": "抓包学习"}
 
 
-VERSION = "v1.03"
+VERSION = "v1.04"
 
 
 def environment_ok():

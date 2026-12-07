@@ -7,6 +7,8 @@
   BatterySenti.exe --autostart on|off  打开 / 关闭开机自启（安装包用）
 关掉窗口不会退出托盘，任务栏上的电量继续显示；要彻底退出，用窗口右上角或托盘菜单里的“退出”。
 开发时的 --once、--demo、--widget-test 也可以从这里传给托盘程序。
+  BatterySenti.exe --crash-test [thread]  故意制造一个错误，看报错窗口（v1.04；加 thread 是在后台线程里出错）
+没被接住的错误会弹 BatterySenti 自己的报错窗口（core/crash_report.py），不再是 PyInstaller 的英文 traceback 框。
 """
 
 import sys
@@ -36,8 +38,21 @@ def selftest():
     return 0
 
 
+def crash_test(args):
+    """--crash-test：故意出错，检查报错窗口。只抛一个异常，不碰设备、不改设置。"""
+    if "thread" in args:
+        import threading
+        t = threading.Thread(target=lambda: 1 / 0, name="crash-test")
+        t.start()
+        t.join()
+        return 0
+    raise RuntimeError("BatterySenti --crash-test: this error is on purpose / 这是故意制造的错误")
+
+
 def main():
     args = sys.argv[1:]
+    if "--crash-test" in args:
+        return crash_test(args)
     if "--uninstall" in args:
         from core import uninstall
         if "--after-window" in args:                      # 设置窗口里点"清除所有数据"：等窗口关掉，免得文件被占用
@@ -64,5 +79,19 @@ def main():
     return settings_app.main()
 
 
+def run():
+    """入口：装好报错窗口再启动。打包后主线程的异常由 PyInstaller 的启动器接住、弹它自己的英文框，
+    不一定走 sys.excepthook，所以这里自己接住交给 crash_report。"""
+    from core import crash_report
+    crash_report.install()
+    try:
+        return main()
+    except (SystemExit, KeyboardInterrupt):
+        raise
+    except BaseException:
+        crash_report.handle(*sys.exc_info())
+        return 1
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())

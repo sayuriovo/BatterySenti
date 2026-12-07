@@ -437,6 +437,7 @@
     <div class="row"><div class="grow"><div class="name" data-en="A device can&#x27;t be read or shows the wrong level">设备读不到、电量不对</div>
       <div class="sub" data-en="Copy the diagnostic info and paste it to the developer">如果遇到问题，可以把诊断信息复制下来，粘贴给开发者</div></div>
       <div class="actions"><button id="diag" class="primary" data-en="Copy diagnostic info">复制诊断信息</button>
+        <button id="githubFeedback" data-en="Report on GitHub">去 GitHub 反馈</button>
         <button id="fingerprints" data-en="Export device info">导出设备信息</button><button id="openLogs" data-en="Open log folder">打开日志文件夹</button></div></div>
   </div>
   <h2 data-en="Data">数据</h2>
@@ -1235,6 +1236,14 @@ function bind() {
     try {
       const r = await window.pywebview.api.diagnostics();
       toast(r.copied ? L("已复制，可以直接粘贴发送", "Copied; paste it to the developer") : L("已保存到 logs\\diagnostics.txt", "Saved to logs\\diagnostics.txt"));
+    } catch (err) { toast(L("生成失败：", "Couldn't create it: ") + err); }
+  });
+  $("githubFeedback").addEventListener("click", async () => {
+    try {
+      const r = await window.pywebview.api.github_feedback();
+      if (!r.opened) toast(L("没能打开浏览器，诊断信息在 logs\\diagnostics.txt", "Couldn't open the browser; the info is in logs\\diagnostics.txt"));
+      else toast(r.copied ? L("已打开 GitHub，完整诊断信息已复制，可直接粘贴。issue 是公开的，可以先删掉设备名", "GitHub is open and the full info is copied, so you can paste it. Issues are public, so you can remove device names first")
+                          : L("已打开 GitHub，完整诊断信息在 logs\\diagnostics.txt", "GitHub is open; the full info is in logs\\diagnostics.txt"));
     } catch (err) { toast(L("生成失败：", "Couldn't create it: ") + err); }
   });
   $("fingerprints").addEventListener("click", async () => {

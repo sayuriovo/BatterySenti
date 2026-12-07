@@ -501,19 +501,26 @@ class Api:
     def diagnostics(self):
         """整理一份给别人看的诊断信息：只用已有的状态和日志，不和设备通信。
         复制到剪贴板，同时存到 logs/diagnostics.txt。"""
+        from core.crash_report import copy_text
+        text, path = self._save_diagnostics()
+        return {"copied": copy_text(text), "path": str(path)}
+
+    def _save_diagnostics(self):
         text = build_diagnostics(self.get_data())
         path = LOG_DIR / "diagnostics.txt"
         path.parent.mkdir(exist_ok=True)
         path.write_text(text, encoding="utf-8")
-        copied = False
-        if sys.platform == "win32":
-            try:
-                subprocess.run(["clip"], input=text.encode("utf-16-le"), check=True,
-                               creationflags=0x08000000)  # CREATE_NO_WINDOW
-                copied = True
-            except Exception:
-                pass
-        return {"copied": copied, "path": str(path)}
+        return text, path
+
+    def github_feedback(self):
+        """去 GitHub 反馈（v1.04）：诊断信息复制到剪贴板，再用浏览器打开新建 issue 的网页，
+        标题和正文预填好（正文最多 6000 字，末尾提醒 issue 是公开的）。只是打开网页，提交要用户自己点，不自动上传。"""
+        from core import crash_report as cr
+        text, path = self._save_diagnostics()
+        copied = cr.copy_text(text)
+        title = tr("反馈：", "Feedback: ") + f"BatterySenti {_version() or ''}".strip()
+        opened = cr.open_url(cr.issue_url(title, text, copied, current_lang()))
+        return {"copied": copied, "opened": opened, "path": str(path)}
 
     def set_autostart(self, enabled):
         return set_autostart(bool(enabled))
@@ -631,14 +638,22 @@ def build_diagnostics(data):
 
 
 def _focus_existing():
-    """设置窗口已经开着：把它切到前面，自己退出。"""
+    """设置窗口已经开着：把它切到前面，自己退出。
+    窗口标题跟着语言变，中文、英文两个标题都找一遍。v1.04 以前把 TITLE 元组整个传给 FindWindowW，
+    会报 ctypes.ArgumentError。"""
     import ctypes
+    from ctypes import wintypes
     u = ctypes.windll.user32
-    u.FindWindowW.restype = ctypes.c_void_p
-    hwnd = u.FindWindowW(None, TITLE)
-    if hwnd:
-        u.ShowWindow(ctypes.c_void_p(hwnd), 9)  # SW_RESTORE
-        u.SetForegroundWindow(ctypes.c_void_p(hwnd))
+    u.FindWindowW.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR)
+    u.FindWindowW.restype = wintypes.HWND
+    u.ShowWindow.argtypes = (wintypes.HWND, ctypes.c_int)
+    u.SetForegroundWindow.argtypes = (wintypes.HWND,)
+    for title in TITLE:
+        hwnd = u.FindWindowW(None, title)
+        if hwnd:
+            u.ShowWindow(hwnd, 9)  # SW_RESTORE
+            u.SetForegroundWindow(hwnd)
+            return
 
 
 def _dark_mode():
@@ -730,4 +745,6 @@ def _apply_window_icon(icon):
 
 
 if __name__ == "__main__":
+    from core import crash_report
+    crash_report.install()
     sys.exit(main())
