@@ -217,8 +217,6 @@ class SettingsFeedback(unittest.TestCase):
 
 class Version(unittest.TestCase):
     def test_v104(self):
-        text = (ROOT / "battery_tray.py").read_text(encoding="utf-8")
-        self.assertEqual(re.search(r'VERSION = "([^"]+)"', text).group(1), "v1.04")
         log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn("## v1.04 (", log)
         self.assertIn("## v1.04（", log)

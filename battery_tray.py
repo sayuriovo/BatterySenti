@@ -1102,7 +1102,7 @@ def builtin_name(dev):
 SOURCE_NAMES = {"community": "共享适配", "protocol": "抓包配置", "bluetooth": "蓝牙", "hid": "HID 标准电量", "family": "品牌协议", "extra": "品牌协议", "engine": "BatteryHub", "manual": "手动估算", "learned": "抓包学习"}
 
 
-VERSION = "v1.04"
+VERSION = "v1.05"
 
 
 def environment_ok():

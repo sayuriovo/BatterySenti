@@ -2,6 +2,10 @@
 
 **English** below · 中文在后面
 
+## v1.05 (2026-12-30)
+
+- Fixed some known issues.
+
 ## v1.04 (2026-12-07)
 
 - Fixed some known issues.
@@ -31,6 +35,10 @@
 - Fixes carried over from v0.73: contour style on desktop cards, pinned dependency versions, SHA-256 check for the bundled BatteryHub.exe.
 
 ---
+
+## v1.05（2026-12-30）
+
+- 修复了一些已知问题。
 
 ## v1.04（2026-12-07）
 

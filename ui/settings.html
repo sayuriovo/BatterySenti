@@ -35,9 +35,10 @@
   nav { position: relative; z-index: 2; flex: none; width: 184px; display: flex; flex-direction: column;
         background: var(--tu-panel); padding: 20px 0 14px; }
   nav .brand { display: flex; align-items: center; gap: 10px; padding: 0 20px 20px; font-weight: 800; font-stretch: 112%; font-size: 15px; }
-  .nav-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 11px 20px;
+  .nav-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 11px 20px; line-height: 22px;
               border-radius: 0; background: none; color: var(--tu-ink); font-size: 14px; font-weight: 600; font-stretch: 100%;
               letter-spacing: 0; text-align: left; transition: background-color var(--tu-select) var(--tu-mech), color var(--tu-select) var(--tu-mech); }
+  :lang(zh) > body .nav-item { padding: 12px 20px 11px; }
   .nav-item svg { flex: none; }
   .nav-item:hover { background: var(--tu-gray); box-shadow: none; }
   .nav-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tu-accent);
@@ -48,21 +49,21 @@
   .nav-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 20px 0; padding-top: 10px;
               border-top: 1px solid var(--tu-line); }
   #version { font-size: 11px; font-weight: 600; font-stretch: 125%; letter-spacing: .06em; color: var(--tu-ink-2); text-transform: uppercase; }
-  #langBtn { min-height: 24px; padding: 0 12px; font-size: 11px; }
+  #langBtn { min-height: 24px; padding: 1px 12px 0; font-size: 11px; }
   main { position: relative; z-index: 1; flex: 1; min-width: 0; overflow-y: auto; padding: 22px 32px 56px; }
   .page[hidden] { display: none; }
   .page > h2:first-child { margin-top: 18px; }
   /* 设备页的分类标签：选中的填黄 */
   .tabs { display: flex; width: max-content; margin: 18px 0 12px; background: var(--tu-gray); }
-  .tab { min-height: 30px; padding: 0 18px; border-radius: 0; background: none; font-size: 12px; }
+  .tab { min-height: 31px; padding: 0 18px; border-radius: 0; background: none; font-size: 12px; }
   .tab:hover { background: var(--tu-panel); box-shadow: none; }
   .tab b { margin-left: 6px; opacity: .6; }
   .tab.on, .tab.on:hover { background: var(--tu-accent); color: var(--tu-on-accent); }
   .tab.on b { opacity: 1; }
   /* 每台设备显示在哪里：两个小选项，开着的是黄色（“当前”），前面一个小方块 */
   .places { display: flex; gap: 6px; margin-top: 6px; }
-  .place { display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 0 10px 0 8px; border-radius: 0;
-           font-size: 11px; background: var(--tu-gray); color: var(--tu-ink-2); }
+  .place { display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 1px 10px 0 8px; border-radius: 0;
+           font-size: 11px; line-height: 19px; background: var(--tu-gray); color: var(--tu-ink-2); }
   .place::before { content: ""; width: 7px; height: 7px; box-shadow: inset 0 0 0 1px currentColor; }
   .place[aria-pressed="true"] { background: var(--tu-accent); color: var(--tu-on-accent); }
   .place[aria-pressed="true"]::before { background: currentColor; }
@@ -107,21 +108,24 @@
   .hint { color: var(--tu-ink-2); font-size: 13px; margin: 0 0 12px; max-width: 62em; }
 
   /* 按钮：次要 = 胶囊；主要 = 墨色块、右下切角、悬停时黄色从左擦进来 */
-  button { font: inherit; font-size: 12px; font-weight: 600; font-stretch: 112%; letter-spacing: .04em;
-           min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  /* 文字上下居中（issue #1）：行高写整数，高度跟字号配好（12px 字用单数高度，11px 字用双数高度加 1px 上边距），
+     不然半个像素会被舍掉，文字偏上 */
+  button { font: inherit; font-size: 12px; line-height: 18px; font-weight: 600; font-stretch: 112%; letter-spacing: .04em;
+           min-height: 33px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
            background: var(--tu-gray); color: var(--tu-ink);
            transition: background-color var(--tu-hover) var(--tu-mech), box-shadow var(--tu-hover) var(--tu-mech); }
   button:hover { background: var(--tu-panel); box-shadow: inset 0 0 0 1px var(--tu-line); }
   button:disabled { opacity: .5; cursor: default; }
   button.primary { position: relative; isolation: isolate; overflow: hidden; border-radius: 0;
-                   min-height: 36px; padding: 0 22px; background: var(--tu-ink); color: var(--tu-paper);
+                   min-height: 37px; padding: 0 22px; background: var(--tu-ink); color: var(--tu-paper);
                    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tu-cut)), calc(100% - var(--tu-cut)) 100%, 0 100%);
                    transition: color 200ms var(--tu-mech); }
   button.primary::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--tu-accent);
                            transform: translateX(-101%); transition: transform 280ms var(--tu-mech); }
   button.primary:hover, button.primary:focus-visible { color: var(--tu-on-accent); box-shadow: none; }
   button.primary:hover::before, button.primary:focus-visible::before { transform: none; }
-  .mini { min-height: 24px; padding: 0 12px; font-size: 11px; margin-left: 8px; }
+  .style-opt, .guide-head, .g-tab, .more-btn, .edit { line-height: 1.55; }   /* 多行卡片和行内链接照旧 */
+  .mini { min-height: 24px; padding: 1px 12px 0; font-size: 11px; margin-left: 8px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 
   /* 面板：平的块，没有圆角、阴影、边框；行之间一条细线 */
