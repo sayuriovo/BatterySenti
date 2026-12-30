@@ -10,6 +10,9 @@
 它完全不会打开。我们把禁止列表和我们自己正在读的设备写进去，用户原来自己写的条目保留不动。
 它只读 1024 个字符，超出就会整条失效，所以写不下时不运行它（宁可少读，也不能让禁止列表失效）。
 
+Xbox 手柄（v1.06）：它的 xbox: 结果来自 Windows.Gaming.Input 的电池报告，是真实百分比，要；
+xinput: 结果只有四档，而且插线时会报假的"中"档，不要（我们自己的 core/xbox_xinput.py 会过滤）。
+
 它的结果里蓝牙、标准 HID 电量、HeadsetControl、手机等我们自己也会读，这些丢掉，避免重复显示。
 
 常驻：--json 每次是一个新进程，BatteryHub 托盘程序常驻时在内存里记的东西会丢。重要的两样我们这边补上：
@@ -34,7 +37,7 @@ from .paths import APP_DIR, DATA_ROOT
 from .i18n import tr
 
 log = logging.getLogger("battery")
-SKIP_PREFIXES = ("bt:", "hid:", "hsc:", "airpods:", "galaxybuds:", "nothingear:", "phonelink", "xinput:", "xbox:")
+SKIP_PREFIXES = ("bt:", "hid:", "hsc:", "airpods:", "galaxybuds:", "nothingear:", "phonelink", "xinput:")
 SKIP_KINDS = ("phone",)
 REG_PATH = r"Software\WirelessBattery"
 REG_VALUE = "IgnoreDevices"

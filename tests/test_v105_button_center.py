@@ -28,8 +28,6 @@ class ButtonCenter(unittest.TestCase):
             self.assertRegex(self.rule(sel), r"padding: 1px \d+px 0", sel)
 
     def test_version(self):
-        text = (ROOT / "battery_tray.py").read_text(encoding="utf-8")
-        self.assertEqual(re.search(r'VERSION = "([^"]+)"', text).group(1), "v1.05")
         log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn("## v1.05 (", log)
         self.assertIn("## v1.05（", log)

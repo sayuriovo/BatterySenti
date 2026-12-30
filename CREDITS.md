@@ -28,7 +28,7 @@ BatteryHub is GPL-3.0, and distributing its program means providing its source t
 | Source | What was borrowed | Where it's used |
 | --- | --- | --- |
 | krisgfx9/BatteryHub (GPL-3.0) | Embedding the levels left of the taskbar tray area; recognizing devices by vendor protocol family; generic HID battery levels; chipset detection (the 6 vendor VIDs of one chipset family, the exclusion list) | `core/taskbar_widget.py`, `core/hid_standard.py`, `core/pulsar_family.py`, the overall layered design |
-| PowerShell examples from the Microsoft Q&A community, HyperNylium/Get-Bluetooth-Battery-Persentage, nikvoronin/WmiPnp | Bluetooth battery and connection-state property keys | `core/bluetooth.py` |
+| PowerShell examples from the Microsoft Q&A community, HyperNylium/Get-Bluetooth-Battery-Persentage, nikvoronin/WmiPnp, HaloBattery (MIT) | Bluetooth battery and connection-state property keys | `core/bluetooth.py` |
 | Microsoft docs: XInputGetBatteryInformation | Battery type and four-step level of Xbox controllers and controller headsets | `core/xbox_xinput.py` |
 | USB-IF *HID Usage Tables* | Battery Strength (page 0x06, usage 0x20) | `core/hid_standard.py` |
 | [USBPcap capture format](https://desowin.org/usbpcap/captureformat.html), pcapng format draft | Reading .pcapng / .pcap files directly | `core/capture_parse.py` ("Learn from the official driver") |
@@ -59,7 +59,7 @@ Each module's header comment has more detailed references (specific files, PR an
 | `keychron_m5.py` | Keychron M5 (wired) | csutcliff/keychron-battery-dkms; via HaloBattery |
 | `mchose_mouse.py` | MCHOSE mice | Jstdi001/MCHOSE-Monitor (MIT), alexfrih/mchose-linux, BatteryHub driver comments |
 | `rongyuan.py` | Rongyuan receivers (Attack Shark, AJAZZ and others) | Receiver table from qu1ncky/BatteryTray (MIT) |
-| `rapoo_mouse.py` | Rapoo VT series | Rapoo Hub, PyFlat/Device-Battery-Info, zbndev/rapoo_battery |
+| `rapoo_mouse.py` | Rapoo VT series | Rapoo Hub, PyFlat/Device-Battery-Info, zbndev/rapoo_battery, qu1ncky/BatteryTray (MIT); via HaloBattery |
 | `small_mice.py` | 18 niche brands / models | OpenMouse-Project/mouse-protocol; official web drivers or apps from Sprime, Ninjutso, EWEADN, DARKRIM and Press Play; syntactic-spice/coolermaster-usb-protocol, riVFerd/MM731-Controller, late-autumn-gif/mousedock (MIT), MoFeng2223/BrimDeck, tuttizpro218/t20-battery, B1Chat/BatteryWatch (MIT), DrStopor/ninjutso-battery-tray, BatteryHub driver comments |
 | `sony_pad.py` | DualShock 4 / DualSense | Linux kernel hid-playstation.c (GPL-2.0) |
 

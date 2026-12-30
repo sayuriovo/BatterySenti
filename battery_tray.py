@@ -358,6 +358,14 @@ class Monitor:
     def _absent(self, dev):
         st = self.state[dev["id"]]
         st.update(present=False, pct=None, charging=None, stale=False, time=None, warned=False, display_text=None)
+        self.__dict__.setdefault("trends", {}).pop(dev["id"], None)   # 断开期间充了电，重新连上时不能当成"正在充电"
+
+    def force_rescan(self):
+        """用户点了"立即刷新"：下一轮重新找设备，不用上次记住的结果（v1.06）。
+        以前标准 HID 设备和罗技接收器隔 6 轮才重新找一次，刚打开的设备点刷新也不出来，重启程序才行。"""
+        self.hid_scan_count = 0
+        for entry in self.logi.values():
+            entry["age"] = 0
 
     def poll_once(self):
         try:
@@ -391,7 +399,7 @@ class Monitor:
         if self.settings["auto_bluetooth"]:
             self._poll_bluetooth()
         if self.settings["auto_families"]:
-            self._poll_xinput()     # BatteryHub 的 Xbox 结果我们不用，统一自己读
+            self._poll_xinput()     # BatteryHub 或蓝牙已经读到真实百分比的手柄，这里不重复
             try:
                 self._poll_headsetcontrol()
             except Exception:
@@ -436,6 +444,7 @@ class Monitor:
             dev.update(name=row["name"], kind=row["kind"], via=row["via"])
             if ids["vid"]:
                 dev.update(ids)
+            dev["xbox"] = row["key"].lower().startswith("xbox:")
             seen.add(dev["id"])
             st = self.state[dev["id"]]
             st["present"] = True
@@ -517,7 +526,13 @@ class Monitor:
     def _poll_xinput(self):
         from core import xbox_xinput
         seen = set()
+        # 已经有真实百分比的 Xbox 手柄（BatteryHub 读的 Windows 电池报告，或者蓝牙电量）：不再加一行只有四档的（v1.06）
+        precise = any(self.state[d["id"]]["present"] and self.state[d["id"]]["pct"] is not None
+                      and (d.get("xbox") or (d["source"] == "bluetooth" and "xbox" in d["name"].lower()))
+                      for d in self.devices)
         for x in xbox_xinput.scan():
+            if precise and x["kind"] == "gamepad":
+                continue
             dev = self._family_device(x["id"], x["name"], x["kind"])
             dev["name"] = x["name"]     # 名字带语言（"Xbox 手柄 1" / "Xbox controller 1"），每轮更新
             seen.add(dev["id"])
@@ -657,6 +672,26 @@ class Monitor:
         except Exception:
             log.exception("读取蓝牙电量出错")
             return
+        self._apply_bluetooth(found)
+
+    def watch_bluetooth(self):
+        """每隔几秒看一眼蓝牙设备有没有变（刚连上、断开、电量变了），变了马上更新，不用等下一轮读取（v1.06）。
+        只读 Windows 已有的属性，不和设备通信。返回有没有更新。"""
+        if self.demo or not self.settings["auto_bluetooth"]:
+            return False
+        from core import bluetooth
+        found = bluetooth.quick_scan()
+        if found is None or self._bt_signature(found) == getattr(self, "bt_seen", None):
+            return False
+        self._apply_bluetooth(found)
+        return True
+
+    @staticmethod
+    def _bt_signature(found):
+        return sorted((b["id"], b["name"], b["pct"], b["connected"]) for b in found)
+
+    def _apply_bluetooth(self, found):
+        self.bt_seen = self._bt_signature(found)
         seen = set()
         for b in found:
             dev = {"id": b["id"], "name": b["name"], "kind": b["kind"], "source": "bluetooth",
@@ -919,7 +954,7 @@ class Monitor:
     def loop(self, icon):
         icon.visible = True
         self.ensure_widget()
-        next_poll = next_fast = 0.0
+        next_poll = next_fast = next_bt = 0.0
         first = True
         while not self.stop.is_set():
             if settings_mtime() != self.settings_time:  # 设置窗口改了设置
@@ -945,10 +980,19 @@ class Monitor:
                 if self.poll_charging():        # 有设备在充电：只读它们，拔线以后很快就变回来
                     self.refresh_icon()
                     self.save_state()
+            if time.monotonic() >= next_bt:
+                next_bt = time.monotonic() + BLUETOOTH_WATCH
+                try:
+                    if self.watch_bluetooth():
+                        self.refresh_icon()
+                        self.save_state()
+                except Exception:
+                    log.exception("检查蓝牙设备出错")
             if self.wake.wait(2):  # 每 2 秒检查一次设置有没有变；"立即刷新"会提前叫醒
                 self.wake.clear()
                 if self.stop.is_set():
                     return
+                self.force_rescan()
                 next_poll = 0.0
 
     def startup_notice(self):
@@ -1084,6 +1128,7 @@ def widget_test():
 
 
 CHARGING_POLL = 60         # 有设备在充电时，每 60 秒单独读一次这些设备（v0.53 是 15 秒，v0.54 用户改成和 BatteryHub 一样一分钟一次）
+BLUETOOTH_WATCH = 10     # 隔多少秒看一眼蓝牙设备有没有变（v1.06）
 GUESS_TIMEOUT = 600        # 按电量上升推断的"可能在充电"：10 分钟没再涨就取消
 
 # 名字写在程序里的来源（品牌协议、BatteryHub、HID 标准电量）：中英文界面都只显示品牌 + 型号（英文），
@@ -1102,7 +1147,7 @@ def builtin_name(dev):
 SOURCE_NAMES = {"community": "共享适配", "protocol": "抓包配置", "bluetooth": "蓝牙", "hid": "HID 标准电量", "family": "品牌协议", "extra": "品牌协议", "engine": "BatteryHub", "manual": "手动估算", "learned": "抓包学习"}
 
 
-VERSION = "v1.05"
+VERSION = "v1.06"
 
 
 def environment_ok():

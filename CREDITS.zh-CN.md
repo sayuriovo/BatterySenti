@@ -28,7 +28,7 @@ BatteryHub 是 GPL-3.0，分发它的程序要同时提供对应源码，所以�
 | 来源 | 参考了什么 | 用在哪里 |
 | --- | --- | --- |
 | krisgfx9/BatteryHub（GPL-3.0） | 把电量嵌在任务栏托盘区左边；按厂商协议族识别设备；通用 HID 电量；按芯片方案识别（同一方案的 6 个厂商 VID、排除名单） | `core/taskbar_widget.py`、`core/hid_standard.py`、`core/pulsar_family.py`、整体分层设计 |
-| Microsoft Q&A 社区的 PowerShell 示例、HyperNylium/Get-Bluetooth-Battery-Persentage、nikvoronin/WmiPnp | 蓝牙电量属性键和连接状态键 | `core/bluetooth.py` |
+| Microsoft Q&A 社区的 PowerShell 示例、HyperNylium/Get-Bluetooth-Battery-Persentage、nikvoronin/WmiPnp、HaloBattery（MIT） | 蓝牙电量属性键和连接状态键 | `core/bluetooth.py` |
 | Microsoft 文档 XInputGetBatteryInformation | Xbox 手柄和手柄耳机的电池类型、四档电量 | `core/xbox_xinput.py` |
 | USB-IF《HID Usage Tables》 | Battery Strength（页 0x06、用途 0x20） | `core/hid_standard.py` |
 | [USBPcap 抓包格式说明](https://desowin.org/usbpcap/captureformat.html)、pcapng 格式草案 | 自己读 .pcapng / .pcap 文件 | `core/capture_parse.py`（“从官方驱动学”） |
@@ -59,7 +59,7 @@ BatteryHub 是 GPL-3.0，分发它的程序要同时提供对应源码，所以�
 | `keychron_m5.py` | Keychron M5（插线） | csutcliff/keychron-battery-dkms；经 HaloBattery 整理 |
 | `mchose_mouse.py` | MCHOSE 鼠标 | Jstdi001/MCHOSE-Monitor（MIT）、alexfrih/mchose-linux、BatteryHub 驱动注释 |
 | `rongyuan.py` | 融远接收器（Attack Shark、AJAZZ 等） | qu1ncky/BatteryTray（MIT）的接收器表 |
-| `rapoo_mouse.py` | 雷柏 VT 系列 | 雷柏 Rapoo Hub、PyFlat/Device-Battery-Info、zbndev/rapoo_battery |
+| `rapoo_mouse.py` | 雷柏 VT 系列 | 雷柏 Rapoo Hub、PyFlat/Device-Battery-Info、zbndev/rapoo_battery、qu1ncky/BatteryTray（MIT）；经 HaloBattery 整理 |
 | `small_mice.py` | 18 个小众品牌 / 型号 | OpenMouse-Project/mouse-protocol、Sprime / Ninjutso / EWEADN / DARKRIM / Press Play 的官方网页驱动或程序、syntactic-spice/coolermaster-usb-protocol、riVFerd/MM731-Controller、late-autumn-gif/mousedock（MIT）、MoFeng2223/BrimDeck、tuttizpro218/t20-battery、B1Chat/BatteryWatch（MIT）、DrStopor/ninjutso-battery-tray、BatteryHub 驱动注释 |
 | `sony_pad.py` | DualShock 4 / DualSense | Linux 内核 hid-playstation.c（GPL-2.0） |
 

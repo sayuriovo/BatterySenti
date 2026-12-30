@@ -39,7 +39,7 @@ The app reads battery levels in four ways and picks one automatically. Most devi
 - Scyrox Turbo 8K (via chipset detection; matches the official driver)
 - ZOWIE DW series (readable; the level is converted from voltage, and its accuracy is still being checked)
 
-Wired Xbox controllers are not shown: while plugged in, the battery data Windows reports for them is unreliable.
+Xbox controllers show the real percentage from the Windows battery report when there is one (read through BatteryHub, v1.06). If only the coarse four-step level is available and the controller is plugged in, it is not shown, because that data is unreliable.
 
 ## Download and install
 
